@@ -1,0 +1,121 @@
+import type { CategorySlug, Product } from "../data/types";
+
+export type SortKey = "featured" | "price-asc" | "price-desc" | "rating" | "newest";
+
+export interface ShopFilters {
+  q: string;
+  categories: CategorySlug[];
+  collections: string[];
+  colors: string[];
+  sizes: string[];
+  maxPrice: number;
+  inStockOnly: boolean;
+  onSaleOnly: boolean;
+  sort: SortKey;
+}
+
+export const PRICE_CEIL = 1000;
+
+export const DEFAULT_FILTERS: ShopFilters = {
+  q: "",
+  categories: [],
+  collections: [],
+  colors: [],
+  sizes: [],
+  maxPrice: PRICE_CEIL,
+  inStockOnly: false,
+  onSaleOnly: false,
+  sort: "featured",
+};
+
+const CATEGORY_SLUGS: CategorySlug[] = ["women", "men", "accessories", "footwear"];
+const SORT_KEYS: SortKey[] = ["featured", "price-asc", "price-desc", "rating", "newest"];
+
+export function applyFilters(products: Product[], f: ShopFilters): Product[] {
+  const q = f.q.trim().toLowerCase();
+  const out = products.filter((p) => {
+    if (q) {
+      const hay = `${p.name} ${p.brandLine} ${p.category}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    if (f.categories.length > 0 && !f.categories.includes(p.category)) return false;
+    if (f.collections.length > 0 && !p.collectionSlugs.some((s) => f.collections.includes(s))) return false;
+    if (f.colors.length > 0 && !p.colors.some((c) => f.colors.includes(c.name))) return false;
+    if (f.sizes.length > 0 && !p.sizes.some((s) => f.sizes.includes(s))) return false;
+    if (p.price > f.maxPrice) return false;
+    if (f.inStockOnly && !p.inStock) return false;
+    if (f.onSaleOnly && !(p.compareAtPrice !== undefined && p.compareAtPrice > p.price)) return false;
+    return true;
+  });
+
+  switch (f.sort) {
+    case "price-asc":
+      out.sort((a, b) => a.price - b.price);
+      break;
+    case "price-desc":
+      out.sort((a, b) => b.price - a.price);
+      break;
+    case "rating":
+      out.sort((a, b) => b.rating - a.rating);
+      break;
+    case "newest":
+      out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      break;
+    case "featured":
+    default:
+      out.sort((a, b) => {
+        const ab = a.badges.includes("bestseller") ? 1 : 0;
+        const bb = b.badges.includes("bestseller") ? 1 : 0;
+        if (bb !== ab) return bb - ab;
+        return b.soldCount - a.soldCount;
+      });
+      break;
+  }
+  return out;
+}
+
+function first(sp: Record<string, string | string[] | undefined>, key: string): string | undefined {
+  const v = sp[key];
+  return Array.isArray(v) ? v[0] : v;
+}
+
+function list(sp: Record<string, string | string[] | undefined>, key: string): string[] {
+  const raw = first(sp, key);
+  if (!raw) return [];
+  return raw.split(",").map((s) => s.trim()).filter((s) => s.length > 0);
+}
+
+export function parseFilters(
+  sp: Record<string, string | string[] | undefined>,
+  base?: Partial<ShopFilters>,
+): ShopFilters {
+  const filters: ShopFilters = { ...DEFAULT_FILTERS, ...base };
+
+  const q = first(sp, "q");
+  if (q !== undefined) filters.q = q;
+
+  if (sp.cat !== undefined) {
+    filters.categories = list(sp, "cat").filter((s): s is CategorySlug =>
+      CATEGORY_SLUGS.includes(s as CategorySlug),
+    );
+  }
+  if (sp.col !== undefined) filters.collections = list(sp, "col");
+  if (sp.color !== undefined) filters.colors = list(sp, "color");
+  if (sp.size !== undefined) filters.sizes = list(sp, "size");
+
+  const price = first(sp, "price");
+  if (price !== undefined) {
+    const n = Number.parseFloat(price);
+    if (!Number.isNaN(n)) filters.maxPrice = Math.min(PRICE_CEIL, Math.max(0, n));
+  }
+
+  if (sp.stock !== undefined) filters.inStockOnly = first(sp, "stock") === "1";
+  if (sp.sale !== undefined) filters.onSaleOnly = first(sp, "sale") === "1";
+
+  const sort = first(sp, "sort");
+  if (sort !== undefined && SORT_KEYS.includes(sort as SortKey)) {
+    filters.sort = sort as SortKey;
+  }
+
+  return filters;
+}
