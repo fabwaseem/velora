@@ -36,6 +36,3 @@ yarn-error.log*
 # Misc
 .DS_Store
 *.pem
-
-# Package lockfiles (npm is the workspace manager)
-package-lock.json
