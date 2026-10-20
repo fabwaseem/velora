@@ -4,16 +4,81 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 
 import Link from "next/link";
-import { Check, Facebook, Instagram, Twitter, Youtube } from "lucide-react";
+import { Check } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
+// Lucide no longer ships brand icons, so the social marks are drawn
+// locally in the same stroke style as the rest of the icon set.
+type SocialIconProps = {
+  size?: number;
+  strokeWidth?: number;
+  className?: string;
+};
+
+function socialSvg(
+  { size = 24, strokeWidth = 2, className }: SocialIconProps,
+  children: React.ReactNode,
+) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
+
+function InstagramIcon(props: SocialIconProps) {
+  return socialSvg(
+    props,
+    <>
+      <rect x="2" y="2" width="20" height="20" rx="5" />
+      <path d="M16 11.37a4 4 0 1 1-7.914 1.174A4 4 0 0 1 16 11.37z" />
+      <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+    </>,
+  );
+}
+
+function FacebookIcon(props: SocialIconProps) {
+  return socialSvg(
+    props,
+    <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />,
+  );
+}
+
+function TwitterIcon(props: SocialIconProps) {
+  return socialSvg(
+    props,
+    <path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z" />,
+  );
+}
+
+function YoutubeIcon(props: SocialIconProps) {
+  return socialSvg(
+    props,
+    <>
+      <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z" />
+      <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" />
+    </>,
+  );
+}
+
 const SOCIALS = [
-  { label: "Instagram", href: "#", Icon: Instagram },
-  { label: "Facebook", href: "#", Icon: Facebook },
-  { label: "Twitter", href: "#", Icon: Twitter },
-  { label: "YouTube", href: "#", Icon: Youtube },
+  { label: "Instagram", href: "#", Icon: InstagramIcon },
+  { label: "Facebook", href: "#", Icon: FacebookIcon },
+  { label: "Twitter", href: "#", Icon: TwitterIcon },
+  { label: "YouTube", href: "#", Icon: YoutubeIcon },
 ] as const;
 
 const SHOP_LINKS = [
@@ -26,7 +91,7 @@ const SHOP_LINKS = [
 
 const COMPANY_LINKS = [
   { label: "About", href: "/about" },
-  { label: "Collections", href: "/collections" },
+  { label: "Collections", href: "/collections/autumn-edit" },
   { label: "FAQ", href: "/faq" },
   { label: "Support", href: "/support" },
 ] as const;

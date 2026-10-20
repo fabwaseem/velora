@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowLeft,
@@ -104,7 +104,7 @@ export function CheckoutClient() {
     },
   });
 
-  const method = shippingForm.watch("method");
+  const method = useWatch({ control: shippingForm.control, name: "method" });
   const subtotal = cart.reduce((sum, line) => sum + line.price * line.qty, 0);
   const baseTotals = calcTotals(subtotal, promo);
   const shippingCost =

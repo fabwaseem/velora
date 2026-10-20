@@ -34,8 +34,8 @@ export const TESTIMONIALS: Testimonial[] = [
 ];
 
 export const FAQS: Faq[] = [
-  { q: "How long does shipping take?", a: "Orders are dispatched within 1–2 business days. Standard delivery takes 3–5 business days and is free on orders over $250; express delivery (1–2 business days) is available at checkout for $18." },
-  { q: "What is your returns policy?", a: "You have 30 days from delivery to return any unworn item with tags attached for a full refund. Returns are free within the US and EU — start one from your account page and we will email a prepaid label." },
+  { q: "How long does shipping take?", a: "Orders are dispatched within 1–2 business days. Standard delivery takes 3–5 business days and is free on orders over $250; express delivery (2–3 business days) is available at checkout for $24." },
+  { q: "What is your returns policy?", a: "You have 60 days from delivery to return any unworn item with tags attached for a full refund. Returns are free within the US and EU — start one from your account page and we will email a prepaid label." },
   { q: "How does VELORA sizing run?", a: "Our apparel is true to size with a tailored fit. Between sizes, we recommend sizing up for knitwear and coats you plan to layer. Each product page carries garment measurements in centimetres and inches." },
   { q: "Can I exchange for a different size or colour?", a: "Yes. Exchanges ship free both ways and the replacement is reserved the moment your return is scanned, so popular sizes do not sell out while you wait." },
   { q: "Which payment methods do you accept?", a: "We accept Visa, Mastercard, Amex, Apple Pay, Google Pay and PayPal. All payments are processed over encrypted connections and we never store full card numbers." },

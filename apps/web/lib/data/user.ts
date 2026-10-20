@@ -36,6 +36,10 @@ export const SEED_ADDRESSES: Address[] = [
   },
 ];
 
+// Named handles so order fixtures don't rely on unchecked array indexing.
+const homeAddress = SEED_ADDRESSES[0] as Address;
+const studioAddress = SEED_ADDRESSES[1] as Address;
+
 export const SEED_ORDERS: Order[] = [
   {
     id: "VLR-2560",
@@ -51,7 +55,7 @@ export const SEED_ORDERS: Order[] = [
     shipping: 0,
     tax: 30.26,
     total: 408.51,
-    address: SEED_ADDRESSES[0],
+    address: homeAddress,
     promoCode: "ATELIER15",
     carrier: "DHL Express",
     trackingNo: "DHL8402917563",
@@ -70,7 +74,7 @@ export const SEED_ORDERS: Order[] = [
     shipping: 0,
     tax: 78,
     total: 1053,
-    address: SEED_ADDRESSES[0],
+    address: homeAddress,
     carrier: "DHL Express",
     trackingNo: "DHL7739204851",
   },
@@ -88,7 +92,7 @@ export const SEED_ORDERS: Order[] = [
     shipping: 0,
     tax: 43.56,
     total: 588.06,
-    address: SEED_ADDRESSES[1],
+    address: studioAddress,
     promoCode: "WELCOME10",
     carrier: "DHL Express",
     trackingNo: "DHL5520183746",

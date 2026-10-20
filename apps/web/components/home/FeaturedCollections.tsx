@@ -58,8 +58,9 @@ function CollectionCard({
 
 export async function FeaturedCollections() {
   const collections = (await fetchCollections()).slice(0, 3);
-  if (collections.length === 0) return null;
-  const [first, ...rest] = collections;
+  const first = collections[0];
+  if (!first) return null;
+  const rest = collections.slice(1);
 
   return (
     <section className="bg-cream py-20 sm:py-28">

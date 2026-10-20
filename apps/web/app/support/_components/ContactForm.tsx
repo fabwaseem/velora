@@ -29,6 +29,9 @@ const contactFormSchema = z.object({
 
 type ContactFormValues = z.infer<typeof contactFormSchema>;
 
+const newTicketRef = () =>
+  `SUP-${Math.floor(10000 + Math.random() * 90000)}`;
+
 const TOPICS = ["Order", "Returns", "Sizing", "Other"] as const;
 
 export function ContactForm() {
@@ -41,8 +44,7 @@ export function ContactForm() {
 
   function onSubmit(values: ContactFormValues) {
     void values;
-    const ref = `SUP-${Math.floor(10000 + Math.random() * 90000)}`;
-    setTicketRef(ref);
+    setTicketRef(newTicketRef());
     toast.success("Message sent — we will reply within one working day.");
   }
 

@@ -46,16 +46,19 @@ export function Reviews({ product, initialReviews }: ReviewsProps) {
   }, [reviews, product.rating]);
 
   const distribution = useMemo(() => {
-    const counts = [0, 0, 0, 0, 0];
+    const counts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
     for (const review of reviews) {
       const star = Math.min(5, Math.max(1, Math.round(review.rating)));
-      counts[5 - star] += 1;
+      counts[star] = (counts[star] ?? 0) + 1;
     }
-    return counts.map((count, i) => ({
-      stars: 5 - i,
-      count,
-      pct: reviews.length > 0 ? Math.round((count / reviews.length) * 100) : 0,
-    }));
+    return [5, 4, 3, 2, 1].map((stars) => {
+      const count = counts[stars] ?? 0;
+      return {
+        stars,
+        count,
+        pct: reviews.length > 0 ? Math.round((count / reviews.length) * 100) : 0,
+      };
+    });
   }, [reviews]);
 
   function markHelpful(review: Review) {

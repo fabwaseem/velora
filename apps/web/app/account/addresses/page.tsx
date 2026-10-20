@@ -23,6 +23,8 @@ import type { Address } from "@/lib/data/types";
 import { useMounted } from "@/lib/hooks/use-mounted";
 import { useStore } from "@/lib/store/use-store";
 
+const newAddressId = () => `addr-${Date.now()}`;
+
 const addressSchema = z.object({
   label: z.string().min(1, "Give this address a label, like Home or Studio"),
   fullName: z.string().min(2, "Please enter the full name for delivery"),
@@ -98,7 +100,7 @@ export default function AccountAddressesPage() {
 
   function onSubmit(values: AddressValues) {
     const address: Address = {
-      id: editing?.id ?? `addr-${Date.now()}`,
+      id: editing?.id ?? newAddressId(),
       label: values.label,
       fullName: values.fullName,
       line1: values.line1,

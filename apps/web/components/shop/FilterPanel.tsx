@@ -15,7 +15,6 @@ import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { PRICE_CEIL, type ShopFilters } from "@/lib/shop/filter";
-import type { CategorySlug } from "@/lib/data/types";
 import { formatPrice } from "@/lib/format";
 
 export interface FilterColour {
@@ -40,7 +39,7 @@ export interface FilterPanelProps {
 function titleCase(slug: string): string {
   return slug
     .split("-")
-    .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : part))
+    .map((part) => (part ? part.charAt(0).toUpperCase() + part.slice(1) : part))
     .join(" ");
 }
 
@@ -72,9 +71,13 @@ export function FilterPanel({
   const [priceDraft, setPriceDraft] = useState(filters.maxPrice);
   const priceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
+  // Keep the draft in step with the URL-driven filter (e.g. after
+  // "clear all") using the render-time state adjustment pattern.
+  const [lastMaxPrice, setLastMaxPrice] = useState(filters.maxPrice);
+  if (lastMaxPrice !== filters.maxPrice) {
+    setLastMaxPrice(filters.maxPrice);
     setPriceDraft(filters.maxPrice);
-  }, [filters.maxPrice]);
+  }
 
   useEffect(
     () => () => {
