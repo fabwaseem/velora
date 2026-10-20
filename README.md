@@ -1,159 +1,83 @@
-# Turborepo starter
+# VELORA
 
-This Turborepo starter is maintained by the Turborepo core team.
+A premium fashion eCommerce experience — editorial, warm, and considered.
+VELORA sells women’s and men’s clothing, accessories, and footwear through a
+storefront built to feel like a printed lookbook: ivory paper, deep ink,
+a single bronze accent, Fraunces display type, and hairline rules.
 
-## Using this example
+> **Phase 1 (this repo state):** the complete storefront frontend, running
+> against a typed mock data layer. The NestJS API is scaffolded only —
+> Phase 2 wires real data through the existing service boundary
+> (`apps/web/lib/services/`), without touching components.
 
-Run the following command:
+## Monorepo layout
 
-```sh
-npx create-turbo@latest
+```
+apps/
+  web/        Next.js storefront (App Router, TypeScript strict)
+  api/        NestJS scaffold (Phase 2 backend — no business logic yet)
+packages/
+  eslint-config/       shared ESLint configs
+  typescript-config/   shared tsconfig bases
 ```
 
-## What's inside?
+## Tech stack
 
-This Turborepo includes the following packages/apps:
+- **Next.js 16** (App Router, Turbopack) + **React 19**
+- **Tailwind CSS 4** + **shadcn/ui**, themed to the VELORA palette
+- **Motion** (`motion/react`) for drawer/menu/page micro-interactions
+- **zustand** (persisted to localStorage) for cart, wishlist, session, orders
+- **react-hook-form + zod** for every form, **sonner** for toasts
+- **Lucide** icons throughout
+- **NestJS** (API scaffold), **Turborepo** for the workspace pipeline
+- Package manager: **npm workspaces**
 
-### Apps and Packages
+## Getting started
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `@next/eslint-plugin-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
-
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo build
+```bash
+npm install
+npm run dev          # web on http://localhost:3000
 ```
 
-Without global `turbo`, use your package manager:
+Useful commands from the repo root:
 
-```sh
-cd my-turborepo
-npx turbo build
-pnpm exec turbo build
-pnpm exec turbo build
+```bash
+npm run build        # turbo build — web production build + api nest build
+npm run lint         # turbo lint
+cd apps/web && npm run check-types   # next typegen && tsc --noEmit
 ```
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+## Storefront coverage
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+Home (editorial hero, collections, bestsellers, new arrivals, testimonials,
+newsletter) · shop with URL-driven filters/sort/search · category and
+collection pages · full product pages (gallery, variants, size guide,
+reviews) · cart + slide-over cart drawer · 4-step checkout with validation
+and mock order placement · order confirmation + tracking timeline ·
+mock auth (login/register/forgot password) · account dashboard (overview,
+orders, wishlist, addresses, settings) · wishlist · sale page with promo
+codes (`WELCOME10`, `ATELIER15`) · FAQ, support, about · branded 404/error.
 
-```sh
-turbo build --filter=docs
-```
+State is fully client-side: cart math, promo validation, free-shipping
+threshold ($250), and order history all live in `apps/web/lib/`
+(`data/`, `services/`, `shop/`, `store/`).
 
-Without global `turbo`:
+## Design system
 
-```sh
-npx turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-```
+Defined in `apps/web/app/globals.css` (Tailwind v4 `@theme`):
 
-### Develop
+- **Palette** — ivory `#FAF6F0`, parchment `#F2EBDF`, linen `#EDE4D3`,
+  ink `#16130E`, taupe/clay neutrals, bronze `#A97C50` (the one accent),
+  oxblood `#7A2E22` for sale/error only
+- **Type** — Fraunces (display serif, optical sizing) + Manrope (UI/body)
+- **Signatures** — announcement marquee, letter-spaced kickers, numbered
+  section headings (“01 — Collections”), hairline rules, premium badges
+- Motion respects `prefers-reduced-motion`; navigation feedback is
+  color-only (no scale effects)
 
-To develop all apps and packages, run the following command:
+## Imagery
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo dev
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo dev
-pnpm exec turbo dev
-pnpm exec turbo dev
-```
-
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo dev --filter=web
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-```
-
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo login
-pnpm exec turbo login
-pnpm exec turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo link
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo link
-pnpm exec turbo link
-pnpm exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+Product and editorial photography is served from the Unsplash CDN
+(`images.unsplash.com`, whitelisted in `next.config.js`). Every URL shipped
+in the mock data was verified to return HTTP 200; a designed swatch
+fallback covers any image that fails to load at runtime.
