@@ -3,7 +3,7 @@ import { CATEGORIES } from "@/lib/data/categories";
 import { COLLECTIONS } from "@/lib/data/collections";
 import { PRODUCTS } from "@/lib/data/products";
 
-const BASE_URL = "https://velora.example.com";
+const BASE_URL = "https://velora.fabwaseem.com";
 
 function slugOf(entry: string | { slug: string }): string {
   return typeof entry === "string" ? entry : entry.slug;

@@ -28,7 +28,7 @@ const manrope = localFont({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://velora.example.com"),
+  metadataBase: new URL("https://velora.fabwaseem.com"),
   title: {
     default: "VELORA — Modern Heirlooms, Considered Fashion",
     template: "%s · VELORA",

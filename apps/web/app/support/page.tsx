@@ -21,7 +21,7 @@ const CHANNELS = [
     Icon: Mail,
     title: "Email us",
     body: "Write any time — we reply within 24 hours on working days.",
-    detail: "care@velora.example.com",
+    detail: "care@velora.fabwaseem.com",
   },
   {
     Icon: MessageCircle,

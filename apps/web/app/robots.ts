@@ -16,6 +16,6 @@ export default function robots(): MetadataRoute.Robots {
         "/api",
       ],
     },
-    sitemap: "https://velora.example.com/sitemap.xml",
+    sitemap: "https://velora.fabwaseem.com/sitemap.xml",
   };
 }
