@@ -1,0 +1,124 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import {
+  fetchCategories,
+  fetchProductBySlug,
+  fetchProducts,
+  fetchRelatedProducts,
+  fetchReviews,
+} from "@/lib/services/catalog";
+import { ProductCard } from "@/components/product/ProductCard";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { Separator } from "@/components/ui/separator";
+import { Gallery } from "./_components/Gallery";
+import { BuyPanel } from "./_components/BuyPanel";
+import { Reviews } from "./_components/Reviews";
+import { RecentTracker } from "./_components/RecentTracker";
+
+type Params = Promise<{ slug: string }>;
+
+export async function generateStaticParams() {
+  const products = await fetchProducts();
+  return products.map((product) => ({ slug: product.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Params;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const product = await fetchProductBySlug(slug);
+  if (!product) return { title: "Piece not found" };
+  return {
+    title: product.name,
+    description: product.description,
+    openGraph: {
+      title: `${product.name} · VELORA`,
+      description: product.description,
+      images: product.images[0] ? [product.images[0].src] : undefined,
+    },
+  };
+}
+
+export default async function ProductPage({ params }: { params: Params }) {
+  const { slug } = await params;
+  const product = await fetchProductBySlug(slug);
+  if (!product) notFound();
+
+  const [reviews, related, categories] = await Promise.all([
+    fetchReviews(slug),
+    fetchRelatedProducts(product, 4),
+    fetchCategories(),
+  ]);
+  const category = categories.find((item) => item.slug === product.category);
+
+  return (
+    <div className="bg-ivory">
+      <div className="mx-auto w-full max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
+        <Breadcrumb aria-label="Breadcrumb">
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink render={<Link href="/" />}>Home</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            {category ? (
+              <>
+                <BreadcrumbItem>
+                  <BreadcrumbLink
+                    render={<Link href={`/category/${category.slug}`} />}
+                  >
+                    {category.name}
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+              </>
+            ) : null}
+            <BreadcrumbItem>
+              <BreadcrumbPage>{product.name}</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+
+        <div className="mt-8 grid gap-10 lg:grid-cols-2 lg:gap-14">
+          <Gallery product={product} />
+          <BuyPanel product={product} categoryName={category?.name} />
+        </div>
+
+        <Separator className="my-16 bg-ink/10 sm:my-20" />
+
+        <Reviews product={product} initialReviews={reviews} />
+
+        {related.length > 0 ? (
+          <section aria-label="Related pieces" className="mt-20 sm:mt-24">
+            <div className="mb-10">
+              <p className="kicker text-clay">
+                <span className="text-bronze">Complete the Wardrobe</span>
+              </p>
+              <h2 className="mt-3 font-display text-3xl font-medium tracking-tight text-ink sm:text-4xl">
+                You may also consider
+              </h2>
+            </div>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-5 lg:grid-cols-4">
+              {related.map((item) => (
+                <ProductCard key={item.slug} product={item} />
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        <RecentTracker slug={product.slug} />
+
+        <div className="pb-20 sm:pb-24" />
+      </div>
+    </div>
+  );
+}
