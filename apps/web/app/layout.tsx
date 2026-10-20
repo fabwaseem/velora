@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Manrope } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -9,18 +9,21 @@ import { MobileMenu } from "@/components/layout/MobileMenu";
 import { ScrollToTop } from "@/components/layout/ScrollToTop";
 import { Toaster } from "@/components/ui/sonner";
 
-const fraunces = Fraunces({
-  subsets: ["latin"],
+// Self-hosted variable fonts (latin subset, same files Google Fonts serves).
+// next/font/google fetches from fonts.googleapis.com at build time, which
+// breaks hermetic CI/Docker builds; local files keep the build reproducible.
+const fraunces = localFont({
+  src: [
+    { path: "./fonts/fraunces-normal.woff2", style: "normal", weight: "100 900" },
+    { path: "./fonts/fraunces-italic.woff2", style: "italic", weight: "100 900" },
+  ],
   variable: "--font-display",
-  axes: ["opsz"],
-  style: ["normal", "italic"],
   display: "swap",
 });
 
-const manrope = Manrope({
-  subsets: ["latin"],
+const manrope = localFont({
+  src: [{ path: "./fonts/manrope-normal.woff2", style: "normal", weight: "400 800" }],
   variable: "--font-sans",
-  weight: ["400", "500", "600", "700", "800"],
   display: "swap",
 });
 
