@@ -24,6 +24,8 @@ import {
   type TxClient,
 } from '../orders/orders.service.js';
 import { PaymentsService } from '../payments/payments.service.js';
+import { SettingsService } from '../storefront/settings.service.js';
+import { NotificationsService } from '../storefront/notifications.service.js';
 import {
   PAYMENT_PROVIDER_TOKEN,
   type PaymentProvider,
@@ -46,8 +48,15 @@ export interface CheckoutBody {
   shippingAddress?: ShippingAddressInput;
   /** Inline address (contracts wording: CheckoutRequest.address). */
   address?: ShippingAddressInput;
-  shippingMethodCode: 'standard' | 'express';
-  paymentMethodToken: string;
+  /** Admin-managed shipping method code (DB row), e.g. 'standard'. */
+  shippingMethodCode: string;
+  /** 'card' (default) — provider flow; 'bank' — transfer + verification;
+   *  'cod' — cash on delivery. Availability comes from store settings. */
+  paymentMethod?: 'card' | 'bank' | 'cod';
+  /** Required for card payments only. */
+  paymentMethodToken?: string;
+  /** Optional bank-transfer reference supplied by the customer. */
+  paymentReference?: string;
 }
 
 export interface CheckoutResult {
@@ -62,6 +71,7 @@ interface Totals {
   shippingCents: number;
   taxCents: number;
   totalCents: number;
+  codFeeCents?: number;
 }
 
 /**
@@ -75,8 +85,10 @@ export function computeTotalsFallback(input: {
   subtotalCents: number;
   discountCents: number;
   shippingMethodCode: string;
+  codFeeCents?: number;
 }): Totals {
   const { subtotalCents, discountCents, shippingMethodCode } = input;
+  const codFeeCents = Math.max(0, input.codFeeCents ?? 0);
   const afterDiscount = Math.max(0, subtotalCents - discountCents);
   let shippingCents = 0;
   if (subtotalCents > 0 && afterDiscount < 25_000) {
@@ -88,7 +100,8 @@ export function computeTotalsFallback(input: {
     discountCents,
     shippingCents,
     taxCents,
-    totalCents: afterDiscount + shippingCents + taxCents,
+    codFeeCents,
+    totalCents: afterDiscount + shippingCents + taxCents + codFeeCents,
   };
 }
 
@@ -104,6 +117,8 @@ export class CheckoutService {
     @Optional()
     @Inject(PAYMENT_PROVIDER_TOKEN)
     provider?: PaymentProvider,
+    @Optional() private readonly settings?: SettingsService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {
     this.provider = provider ?? payments.activeProvider;
   }
@@ -116,12 +131,37 @@ export class CheckoutService {
     if (!idempotencyKey?.trim()) {
       throw new BadRequestException('Idempotency-Key header is required');
     }
-    if (body?.shippingMethodCode !== 'standard' && body?.shippingMethodCode !== 'express') {
+    const paymentMethod = body?.paymentMethod ?? 'card';
+    if (!['card', 'bank', 'cod'].includes(paymentMethod)) {
+      throw new BadRequestException('Invalid payment method.');
+    }
+    // Shipping methods and payment availability are admin-managed data.
+    const settings = this.settings
+      ? await this.settings.getSettings()
+      : null;
+    if (settings) {
+      const pay = settings.payments;
+      if (
+        (paymentMethod === 'card' && !pay.cardEnabled) ||
+        (paymentMethod === 'bank' && !pay.bank.enabled) ||
+        (paymentMethod === 'cod' && !pay.cod.enabled)
+      ) {
+        throw new BadRequestException(
+          'That payment method is not currently available.',
+        );
+      }
+    }
+    const shippingMethod = await this.prisma.shippingMethod.findUnique({
+      where: { code: body?.shippingMethodCode ?? '' },
+    });
+    if (!shippingMethod || !shippingMethod.active) {
       throw new BadRequestException('Invalid shipping method.');
     }
-    if (!body?.paymentMethodToken?.trim()) {
+    if (paymentMethod === 'card' && !body?.paymentMethodToken?.trim()) {
       throw new BadRequestException('paymentMethodToken is required.');
     }
+    const codFeeCents =
+      paymentMethod === 'cod' ? (settings?.payments.cod.feeCents ?? 0) : 0;
 
     // Idempotent replay: an order already exists for this key.
     const existing = await this.prisma.order.findUnique({
@@ -176,15 +216,58 @@ export class CheckoutService {
       subtotalCents: preSubtotal,
       discountCents: estimatedDiscountCents,
       shippingMethodCode: body.shippingMethodCode,
+      codFeeCents,
     });
 
+    if (paymentMethod === 'cod' && settings) {
+      const cod = settings.payments.cod;
+      const afterDiscount = Math.max(
+        0,
+        preSubtotal - estimatedDiscountCents,
+      );
+      if (cod.minOrderCents != null && afterDiscount < cod.minOrderCents) {
+        throw new BadRequestException(
+          `Cash on Delivery is available for orders of at least $${(cod.minOrderCents / 100).toFixed(2)}.`,
+        );
+      }
+      if (cod.maxOrderCents != null && afterDiscount > cod.maxOrderCents) {
+        throw new BadRequestException(
+          `Cash on Delivery is available for orders up to $${(cod.maxOrderCents / 100).toFixed(2)}.`,
+        );
+      }
+      if (cod.eligibleZones.length > 0) {
+        let state = body.shippingAddress?.state ?? body.address?.state ?? '';
+        if (!state && body.addressId) {
+          const saved = await this.prisma.address.findFirst({
+            where: { id: body.addressId, userId: user.id },
+            select: { state: true },
+          });
+          state = saved?.state ?? '';
+        }
+        const zones = cod.eligibleZones.map((z) => z.trim().toLowerCase());
+        const eligible =
+          zones.includes(shippingMethod.zone.trim().toLowerCase()) ||
+          zones.includes(state.trim().toLowerCase());
+        if (!eligible) {
+          throw new BadRequestException(
+            'Cash on Delivery is not available for your delivery area.',
+          );
+        }
+      }
+    }
+
     const orderId = randomUUID();
-    let intent = await this.provider.createIntent({
-      orderId,
-      amountCents: estimatedTotals.totalCents,
-      currency: 'usd',
-      idempotencyKey,
-    });
+    // Only card payments create a provider intent; bank/COD orders are
+    // placed in PENDING_PAYMENT and settled outside the provider flow.
+    let intent =
+      paymentMethod === 'card'
+        ? await this.provider.createIntent({
+            orderId,
+            amountCents: estimatedTotals.totalCents,
+            currency: 'usd',
+            idempotencyKey,
+          })
+        : null;
 
     // ── The transactional heart ──────────────────────────────────────────
     let createdOrderNumber = '';
@@ -249,12 +332,16 @@ export class CheckoutService {
           subtotalCents,
           discountCents,
           shippingMethodCode: body.shippingMethodCode,
+          codFeeCents,
         });
 
         // Intent amount drifted from the authoritative total (e.g. coupon
         // state changed between the pre-pass and now) → refresh the intent.
         // Same idempotency key → same providerIntentId for the mock.
-        if (totals.totalCents !== estimatedTotals.totalCents) {
+        if (
+          paymentMethod === 'card' &&
+          totals.totalCents !== estimatedTotals.totalCents
+        ) {
           intent = await this.provider.createIntent({
             orderId,
             amountCents: totals.totalCents,
@@ -273,7 +360,10 @@ export class CheckoutService {
             userId: user.id,
             email: user.email,
             status: 'PENDING_PAYMENT',
-            paymentStatus: 'PENDING',
+            paymentStatus:
+              paymentMethod === 'bank' ? 'AWAITING_VERIFICATION' : 'PENDING',
+            paymentMethod,
+            codFeeCents: totals.codFeeCents ?? codFeeCents,
             subtotalCents: totals.subtotalCents,
             discountCents: totals.discountCents,
             shippingCents: totals.shippingCents,
@@ -310,17 +400,40 @@ export class CheckoutService {
           Number(process.env.RESERVATION_TTL_MINUTES ?? 30) || 30;
         await reserveStock(tx, order.id, lines, ttlMinutes);
 
-        await tx.payment.create({
-          data: {
-            orderId: order.id,
-            provider: this.provider.name,
-            providerIntentId: intent.providerIntentId,
-            status: 'PENDING',
-            amountCents: totals.totalCents,
-            currency: 'usd',
-            idempotencyKey,
-          },
-        });
+        if (paymentMethod === 'card' && intent) {
+          await tx.payment.create({
+            data: {
+              orderId: order.id,
+              provider: this.provider.name,
+              providerIntentId: intent.providerIntentId,
+              status: 'PENDING',
+              amountCents: totals.totalCents,
+              currency: 'usd',
+              idempotencyKey,
+            },
+          });
+        } else {
+          await tx.payment.create({
+            data: {
+              orderId: order.id,
+              provider: paymentMethod,
+              providerIntentId: null,
+              status:
+                paymentMethod === 'bank'
+                  ? 'AWAITING_VERIFICATION'
+                  : 'PENDING',
+              amountCents: totals.totalCents,
+              currency: settings?.currency.toLowerCase() ?? 'usd',
+              idempotencyKey,
+              metadata:
+                paymentMethod === 'bank'
+                  ? {
+                      reference: body.paymentReference?.trim() || null,
+                    }
+                  : { codFeeCents: totals.codFeeCents ?? codFeeCents },
+            },
+          });
+        }
 
         if (freshCart.couponId && this.coupons) {
           await this.coupons.recordRedemption(
@@ -350,11 +463,50 @@ export class CheckoutService {
       throw err;
     }
 
+    const loadOrder = async () => {
+      const order = await this.prisma.order.findUnique({
+        where: { idempotencyKey },
+        include: ORDER_INCLUDE,
+      });
+      if (!order) {
+        throw new ConflictException(
+          'Order could not be loaded after checkout.',
+        );
+      }
+      return order;
+    };
+    const notifyPlaced = (order: {
+      orderNumber: string;
+      email: string;
+      totalCents: number;
+    }) => {
+      void this.notifications
+        ?.orderPlaced({
+          orderNumber: order.orderNumber,
+          email: order.email,
+          totalCents: order.totalCents,
+          paymentMethod,
+        })
+        .catch(() => undefined);
+    };
+
+    // Bank transfer + COD orders are complete at placement: they sit in
+    // PENDING_PAYMENT until the transfer is verified (bank) or the cash
+    // is collected on delivery (COD). No provider confirm step exists.
+    if (paymentMethod !== 'card') {
+      const order = await loadOrder();
+      notifyPlaced(order);
+      return { order: toOrderDto(order), created: true };
+    }
+
     // ── Confirm payment; the resulting event goes through the exact same
     // idempotent pipeline as a provider webhook. ──────────────────────────
+    if (!intent) {
+      throw new ConflictException('Payment intent was not created.');
+    }
     const confirm = await this.provider.confirm(
       intent.providerIntentId,
-      body.paymentMethodToken,
+      body.paymentMethodToken as string,
     );
     await this.payments.processEvent(confirm.event, this.provider.name);
 
@@ -372,13 +524,8 @@ export class CheckoutService {
       );
     }
 
-    const order = await this.prisma.order.findUnique({
-      where: { idempotencyKey },
-      include: ORDER_INCLUDE,
-    });
-    if (!order) {
-      throw new ConflictException('Order could not be loaded after checkout.');
-    }
+    const order = await loadOrder();
+    notifyPlaced(order);
     return { order: toOrderDto(order), created: true };
   }
 
@@ -393,6 +540,7 @@ export class CheckoutService {
       name: m.name,
       priceCents: m.priceCents,
       etaText: m.etaText,
+      zone: m.zone,
     }));
   }
 
@@ -421,10 +569,13 @@ export class CheckoutService {
   private async computeTotals(input: {
     subtotalCents: number;
     discountCents: number;
-    shippingMethodCode: 'standard' | 'express';
+    shippingMethodCode: string;
+    codFeeCents?: number;
   }): Promise<Totals> {
     if (this.pricing) {
-      const totals = (await this.pricing.computeTotals(input)) as Partial<Totals>;
+      const totals = (await this.pricing.computeTotals(
+        input,
+      )) as Partial<Totals>;
       if (
         typeof totals?.shippingCents === 'number' &&
         typeof totals?.taxCents === 'number' &&
@@ -435,6 +586,7 @@ export class CheckoutService {
           discountCents: input.discountCents,
           shippingCents: totals.shippingCents,
           taxCents: totals.taxCents,
+          codFeeCents: totals.codFeeCents ?? input.codFeeCents ?? 0,
           totalCents: totals.totalCents,
         };
       }

@@ -4,11 +4,11 @@ import { discountFor, PricingService } from './pricing.service.js';
 const pricing = new PricingService();
 
 describe('PricingService.computeTotals — parity with the frontend', () => {
-  it('(a) seed order VLR-2560: subtotal 44500 + ATELIER15', () => {
+  it('(a) seed order VLR-2560: subtotal 44500 + ATELIER15', async () => {
     const discountCents = discountFor(44500, 15);
     expect(discountCents).toBe(6675);
     expect(
-      pricing.computeTotals({
+      await pricing.computeTotals({
         subtotalCents: 44500,
         discountCents,
         shippingMethodCode: 'standard',
@@ -18,15 +18,16 @@ describe('PricingService.computeTotals — parity with the frontend', () => {
       discountCents: 6675,
       shippingCents: 0,
       taxCents: 3026,
+      codFeeCents: 0,
       totalCents: 40851,
     });
   });
 
-  it('(b) subtotal 10000 + WELCOME10, standard shipping', () => {
+  it('(b) subtotal 10000 + WELCOME10, standard shipping', async () => {
     const discountCents = discountFor(10000, 10);
     expect(discountCents).toBe(1000);
     expect(
-      pricing.computeTotals({
+      await pricing.computeTotals({
         subtotalCents: 10000,
         discountCents,
         shippingMethodCode: 'standard',
@@ -36,13 +37,14 @@ describe('PricingService.computeTotals — parity with the frontend', () => {
       discountCents: 1000,
       shippingCents: 1200,
       taxCents: 720,
+      codFeeCents: 0,
       totalCents: 10920,
     });
   });
 
-  it('(c) express: subtotal 10000, no coupon', () => {
+  it('(c) express: subtotal 10000, no coupon', async () => {
     expect(
-      pricing.computeTotals({
+      await pricing.computeTotals({
         subtotalCents: 10000,
         discountCents: 0,
         shippingMethodCode: 'express',
@@ -52,40 +54,41 @@ describe('PricingService.computeTotals — parity with the frontend', () => {
       discountCents: 0,
       shippingCents: 2400,
       taxCents: 800,
+      codFeeCents: 0,
       totalCents: 13200,
     });
   });
 
-  it('(d) free-shipping boundary at afterDiscount 25000', () => {
+  it('(d) free-shipping boundary at afterDiscount 25000', async () => {
     // Exactly at the threshold → free.
     expect(
-      pricing.computeTotals({
+      (await pricing.computeTotals({
         subtotalCents: 25000,
         discountCents: 0,
         shippingMethodCode: 'standard',
-      }).shippingCents,
+      })).shippingCents,
     ).toBe(0);
     // One cent below → standard shipping applies.
     expect(
-      pricing.computeTotals({
+      (await pricing.computeTotals({
         subtotalCents: 24999,
         discountCents: 0,
         shippingMethodCode: 'standard',
-      }).shippingCents,
+      })).shippingCents,
     ).toBe(1200);
     // Discount can pull the after-discount amount back under the threshold.
     expect(
-      pricing.computeTotals({
+      (await pricing.computeTotals({
         subtotalCents: 26000,
         discountCents: 1001,
         shippingMethodCode: 'express',
-      }).shippingCents,
+      })).shippingCents,
     ).toBe(2400);
   });
 
-  it('(e) subtotal 0 → everything 0', () => {
+  it('(e) subtotal 0 → everything 0', async () => {
     expect(
-      pricing.computeTotals({
+      await pricing.computeTotals({
         subtotalCents: 0,
         discountCents: 0,
         shippingMethodCode: 'express',
@@ -95,22 +98,24 @@ describe('PricingService.computeTotals — parity with the frontend', () => {
       discountCents: 0,
       shippingCents: 0,
       taxCents: 0,
+      codFeeCents: 0,
       totalCents: 0,
     });
   });
 
-  it('defaults to standard shipping and no discount', () => {
-    expect(pricing.computeTotals({ subtotalCents: 10000 })).toEqual({
+  it('defaults to standard shipping and no discount', async () => {
+    expect(await pricing.computeTotals({ subtotalCents: 10000 })).toEqual({
       subtotalCents: 10000,
       discountCents: 0,
       shippingCents: 1200,
       taxCents: 800,
+      codFeeCents: 0,
       totalCents: 12000,
     });
   });
 
-  it('clamps a discount larger than the subtotal', () => {
-    const totals = pricing.computeTotals({
+  it('clamps a discount larger than the subtotal', async () => {
+    const totals = await pricing.computeTotals({
       subtotalCents: 5000,
       discountCents: 99999,
       shippingMethodCode: 'standard',

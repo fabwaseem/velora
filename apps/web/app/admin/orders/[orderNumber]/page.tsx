@@ -34,6 +34,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ErrorState, Panel, PanelHeader, StatusBadge } from "@/components/admin/bits";
+import { PaymentPanel } from "./_components/PaymentPanel";
 import { useAdminQuery } from "@/components/admin/use-admin-query";
 import {
   ORDER_TRANSITIONS,
@@ -68,7 +69,15 @@ export default function AdminOrderDetailPage({
     return <ErrorState message={detail.error ?? "Order not found"} onRetry={detail.reload} />;
   }
 
-  const nextStatuses = ORDER_TRANSITIONS[order.status] ?? [];
+  const baseNext = ORDER_TRANSITIONS[order.status] ?? [];
+  // COD orders are confirmed without an online payment, so they may move
+  // straight from Pending Payment to Processing (the API enforces this too).
+  const nextStatuses =
+    order.paymentMethod === "cod" &&
+    order.status === "PENDING_PAYMENT" &&
+    !baseNext.includes("PROCESSING")
+      ? ["PROCESSING", ...baseNext]
+      : baseNext;
   const effectiveTarget = targetStatus || nextStatuses[0] || "";
 
   const applyTransition = async () => {
@@ -244,6 +253,8 @@ export default function AdminOrderDetailPage({
 
         <div className="space-y-4">
           {/* Fulfilment actions */}
+          <PaymentPanel order={order} onChanged={detail.reload} />
+
           <Panel className="p-5">
             <h3 className="flex items-center gap-2 text-[11px] font-bold tracking-[0.16em] text-clay uppercase dark:text-zinc-500">
               <PackageCheck className="size-4" /> Fulfilment

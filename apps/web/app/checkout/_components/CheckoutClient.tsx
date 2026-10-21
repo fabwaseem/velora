@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,8 +9,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowLeft,
   ArrowRight,
+  Building2,
   Check,
   CreditCard,
+  HandCoins,
   Loader2,
   Lock,
   ShoppingBag,
@@ -35,7 +37,8 @@ import { formatPrice } from "@/lib/format";
 import { useMounted } from "@/lib/hooks/use-mounted";
 import type { Order } from "@/lib/data/types";
 import { calcTotals, placeApiOrder } from "@/lib/services/checkout";
-import { apiMode } from "@/lib/services/api-client";
+import { apiFetch, apiMode } from "@/lib/services/api-client";
+import type { PaymentMethodOption } from "@/lib/services/storefront";
 import { useStore } from "@/lib/store/use-store";
 import {
   COUNTRIES,
@@ -76,6 +79,9 @@ export function CheckoutClient() {
   const placeOrder = useStore((s) => s.placeOrder);
 
   const [step, setStep] = useState(0);
+  const [payMethods, setPayMethods] = useState<PaymentMethodOption[]>([]);
+  const [payMethod, setPayMethod] = useState<"card" | "bank" | "cod">("card");
+  const [payReference, setPayReference] = useState("");
   const [placing, setPlacing] = useState(false);
   const [ordered, setOrdered] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
@@ -108,12 +114,38 @@ export function CheckoutClient() {
   });
 
   const method = useWatch({ control: shippingForm.control, name: "method" });
+
+  useEffect(() => {
+    if (!apiMode) return;
+    let cancelled = false;
+    apiFetch<{ methods: PaymentMethodOption[] }>("/checkout/payment-methods")
+      .then((res) => {
+        if (cancelled) return;
+        setPayMethods(res.methods);
+        if (
+          res.methods.length > 0 &&
+          !res.methods.some((m) => m.kind === "card")
+        ) {
+          setPayMethod(res.methods[0].kind);
+        }
+      })
+      .catch(() => {
+        /* card-only fallback */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const selectedPayMethod = payMethods.find((m) => m.kind === payMethod);
+  const codFee =
+    payMethod === "cod" ? (selectedPayMethod?.cod?.feeCents ?? 0) / 100 : 0;
   const subtotal = cart.reduce((sum, line) => sum + line.price * line.qty, 0);
   const baseTotals = calcTotals(subtotal, promo);
   const shippingCost =
     method === "express" ? EXPRESS_FEE : baseTotals.shipping;
   const total =
-    subtotal - baseTotals.discount + shippingCost + baseTotals.tax;
+    subtotal - baseTotals.discount + shippingCost + baseTotals.tax + codFee;
 
   if (!mounted) {
     return (
@@ -149,7 +181,9 @@ export function CheckoutClient() {
 
   async function goNext() {
     const forms = [contactForm, shippingForm, paymentForm];
-    const current = forms[step];
+    // Bank transfer and COD collect no card details — the card form is
+    // not validated (or shown) for those methods.
+    const current = step === 2 && payMethod !== "card" ? null : forms[step];
     if (current) {
       const valid = await current.trigger();
       if (!valid) {
@@ -210,6 +244,8 @@ export function CheckoutClient() {
           },
           shippingMethodCode: shipping.method === "express" ? "express" : "standard",
           cardNumber: paymentForm.getValues().cardNumber,
+          paymentMethod: payMethod,
+          paymentReference: payReference,
           signedIn: user !== null,
         });
         placeOrder(apiOrder);
@@ -538,11 +574,115 @@ export function CheckoutClient() {
               noValidate
             >
               <h2 className="font-display text-2xl text-ink">Payment</h2>
-              <p className="mt-3 flex items-start gap-2 border border-bronze/40 bg-bronze-soft/20 px-3 py-2.5 text-sm text-ink">
-                <Lock className="mt-0.5 size-4 shrink-0 text-bronze-deep" />
-                This is a demo checkout — no card is charged and no payment
-                details leave your browser.
-              </p>
+
+              {payMethods.length > 0 && (
+                <RadioGroup
+                  value={payMethod}
+                  onValueChange={(v) =>
+                    setPayMethod(v as "card" | "bank" | "cod")
+                  }
+                  className="mt-5 gap-3"
+                >
+                  {payMethods.map((m) => (
+                    <label
+                      key={m.kind}
+                      className="flex cursor-pointer items-center gap-3 border border-ink/10 bg-ivory px-4 py-3.5"
+                    >
+                      <RadioGroupItem value={m.kind} />
+                      {m.kind === "card" ? (
+                        <CreditCard className="size-5 text-bronze-deep" />
+                      ) : m.kind === "bank" ? (
+                        <Building2 className="size-5 text-bronze-deep" />
+                      ) : (
+                        <HandCoins className="size-5 text-bronze-deep" />
+                      )}
+                      <span className="flex-1">
+                        <span className="block text-sm font-semibold text-ink">
+                          {m.label}
+                        </span>
+                        {m.description ? (
+                          <span className="block text-xs text-clay">
+                            {m.description}
+                          </span>
+                        ) : null}
+                      </span>
+                      {m.kind === "cod" && (m.cod?.feeCents ?? 0) > 0 ? (
+                        <span className="text-sm font-semibold text-ink">
+                          +{formatPrice((m.cod?.feeCents ?? 0) / 100)}
+                        </span>
+                      ) : null}
+                    </label>
+                  ))}
+                </RadioGroup>
+              )}
+
+              {payMethod === "card" && (
+                <p className="mt-4 flex items-start gap-2 border border-bronze/40 bg-bronze-soft/20 px-3 py-2.5 text-sm text-ink">
+                  <Lock className="mt-0.5 size-4 shrink-0 text-bronze-deep" />
+                  This is a demo checkout — no card is charged and no payment
+                  details leave your browser.
+                </p>
+              )}
+              {payMethod === "bank" && selectedPayMethod?.bank && (
+                <div className="mt-4 border border-ink/10 bg-ivory px-4 py-4 text-sm">
+                  <p className="font-semibold text-ink">
+                    Transfer {formatPrice(total)} to:
+                  </p>
+                  <dl className="mt-2 grid gap-1.5">
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-clay">Bank</dt>
+                      <dd className="font-semibold">{selectedPayMethod.bank.bankName}</dd>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-clay">Account title</dt>
+                      <dd className="font-semibold">{selectedPayMethod.bank.accountTitle}</dd>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-clay">Account number</dt>
+                      <dd className="font-mono font-semibold">{selectedPayMethod.bank.accountNumber}</dd>
+                    </div>
+                    {selectedPayMethod.bank.iban ? (
+                      <div className="flex justify-between gap-4">
+                        <dt className="text-clay">IBAN</dt>
+                        <dd className="font-mono font-semibold">{selectedPayMethod.bank.iban}</dd>
+                      </div>
+                    ) : null}
+                  </dl>
+                  {selectedPayMethod.bank.instructions ? (
+                    <p className="mt-3 leading-relaxed whitespace-pre-line text-clay">
+                      {selectedPayMethod.bank.instructions}
+                    </p>
+                  ) : null}
+                  <p className="mt-2 text-xs text-clay">
+                    {selectedPayMethod.bank.referenceHint} After placing the
+                    order you can upload your payment proof on the order page —
+                    your order ships once our team verifies it.
+                  </p>
+                  <div className="mt-3">
+                    <Label htmlFor="pay-reference">
+                      Transfer reference (optional)
+                    </Label>
+                    <Input
+                      id="pay-reference"
+                      value={payReference}
+                      onChange={(e) => setPayReference(e.target.value)}
+                      placeholder="e.g. the bank's transaction reference"
+                      className="mt-2 h-11 rounded-none bg-ivory"
+                    />
+                  </div>
+                </div>
+              )}
+              {payMethod === "cod" && (
+                <div className="mt-4 border border-ink/10 bg-ivory px-4 py-4 text-sm leading-relaxed text-clay">
+                  {selectedPayMethod?.cod?.note ||
+                    "Pay in cash when your order arrives. Please keep the exact amount ready."}
+                  {(selectedPayMethod?.cod?.feeCents ?? 0) > 0
+                    ? ` A ${formatPrice((selectedPayMethod?.cod?.feeCents ?? 0) / 100)} COD fee is included in your total.`
+                    : ""}
+                </div>
+              )}
+
+              {payMethod === "card" && (
               <div className="mt-6 grid gap-5 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <Label htmlFor="pay-number">Card number</Label>
@@ -619,6 +759,7 @@ export function CheckoutClient() {
                   </Label>
                 </div>
               </div>
+              )}
               <StepNav onBack={() => setStep(1)} onNext={() => void goNext()} />
             </form>
           )}
@@ -648,12 +789,32 @@ export function CheckoutClient() {
                   </p>
                 </ReviewBlock>
                 <ReviewBlock title="Payment" onEdit={() => setStep(2)}>
-                  <p>
-                    Card ending in {cardLast4 || "····"} · {payment.nameOnCard}
-                  </p>
-                  <p className="text-clay">
-                    Demo checkout — nothing will be charged.
-                  </p>
+                  {payMethod === "bank" ? (
+                    <>
+                      <p>Direct Bank Deposit</p>
+                      <p className="text-clay">
+                        Transfer after placing the order, then upload your
+                        proof — the order ships once verified.
+                        {payReference ? ` Reference: ${payReference}` : ""}
+                      </p>
+                    </>
+                  ) : payMethod === "cod" ? (
+                    <>
+                      <p>Cash on Delivery</p>
+                      <p className="text-clay">
+                        Keep {formatPrice(total)} ready for the courier.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p>
+                        Card ending in {cardLast4 || "····"} · {payment.nameOnCard}
+                      </p>
+                      <p className="text-clay">
+                        Demo checkout — nothing will be charged.
+                      </p>
+                    </>
+                  )}
                 </ReviewBlock>
               </div>
 
@@ -775,6 +936,12 @@ export function CheckoutClient() {
               <dt className="text-clay">Estimated tax (8%)</dt>
               <dd className="font-semibold">{formatPrice(baseTotals.tax)}</dd>
             </div>
+            {codFee > 0 && (
+              <div className="flex justify-between">
+                <dt className="text-clay">Cash on Delivery fee</dt>
+                <dd className="font-semibold">{formatPrice(codFee)}</dd>
+              </div>
+            )}
             <div className="flex justify-between border-t border-ink/10 pt-3 text-base">
               <dt className="font-semibold">Total</dt>
               <dd className="font-display text-xl">{formatPrice(total)}</dd>

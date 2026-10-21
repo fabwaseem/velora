@@ -9,6 +9,7 @@ import { SearchOverlay } from "@/components/layout/SearchOverlay";
 import { MobileMenu } from "@/components/layout/MobileMenu";
 import { ScrollToTop } from "@/components/layout/ScrollToTop";
 import { Toaster } from "@/components/ui/sonner";
+import { fetchStoreSettings } from "@/lib/services/storefront";
 
 // Self-hosted variable fonts (latin subset, same files Google Fonts serves).
 // next/font/google fetches from fonts.googleapis.com at build time, which
@@ -28,29 +29,46 @@ const manrope = localFont({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL("https://velora.fabwaseem.com"),
-  title: {
-    default: "VELORA — Modern Heirlooms, Considered Fashion",
-    template: "%s · VELORA",
-  },
-  description:
-    "VELORA is a premium fashion house for women, men, accessories and footwear. Considered pieces, honest materials, timeless silhouettes.",
-  openGraph: {
-    type: "website",
-    siteName: "VELORA",
-    title: "VELORA — Modern Heirlooms, Considered Fashion",
-    description:
-      "Premium fashion for women, men, accessories and footwear. Considered pieces, honest materials, timeless silhouettes.",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "VELORA — Modern Heirlooms, Considered Fashion",
-    description:
-      "Premium fashion for women, men, accessories and footwear. Considered pieces, honest materials, timeless silhouettes.",
-  },
-  robots: { index: true, follow: true },
-};
+const FALLBACK_TITLE = "VELORA — Modern Heirlooms, Considered Fashion";
+const FALLBACK_DESCRIPTION =
+  "VELORA is a premium fashion house for women, men, accessories and footwear. Considered pieces, honest materials, timeless silhouettes.";
+
+/** SEO defaults are admin-managed (Store Settings → General); the
+ *  constants above are the fallback when the API is unreachable. */
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await fetchStoreSettings();
+  const storeName = settings?.storeName || "VELORA";
+  const title = settings?.seo.title || FALLBACK_TITLE;
+  const description = settings?.seo.description || FALLBACK_DESCRIPTION;
+  return {
+    metadataBase: new URL(
+      `https://${settings?.domain || "velora.fabwaseem.com"}`,
+    ),
+    title: {
+      default: title,
+      template: `%s · ${storeName}`,
+    },
+    description,
+    openGraph: {
+      type: "website",
+      siteName: storeName,
+      title,
+      description,
+      ...(settings?.seo.ogImageUrl
+        ? { images: [{ url: settings.seo.ogImageUrl }] }
+        : {}),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
+    ...(settings?.branding.faviconUrl
+      ? { icons: { icon: settings.branding.faviconUrl } }
+      : {}),
+    robots: { index: true, follow: true },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#16130e",
@@ -58,18 +76,19 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const settings = await fetchStoreSettings();
   return (
     <html lang="en" className={`${fraunces.variable} ${manrope.variable}`}>
       <body className="min-h-dvh bg-ivory font-sans text-ink antialiased">
         <StorefrontChrome>
-          <Header />
+          <Header settings={settings} />
         </StorefrontChrome>
         <main className="min-h-[60dvh]">{children}</main>
         <StorefrontChrome>
-          <Footer />
+          <Footer settings={settings} />
           <CartDrawer />
           <SearchOverlay />
           <MobileMenu />

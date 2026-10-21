@@ -9,13 +9,8 @@ import {
 } from "@/components/ui/accordion";
 import { FAQS } from "@/lib/data/content";
 
-export const metadata: Metadata = {
-  title: "Frequently Asked Questions",
-  description:
-    "Answers about VELORA sizing, shipping, returns, repairs and the permanent collection — plus how to reach our team.",
-};
 
-export default function FaqPage() {
+function FaqPageStatic() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
       <p className="kicker text-bronze-deep">Help centre</p>
@@ -59,4 +54,23 @@ export default function FaqPage() {
       </div>
     </div>
   );
+}
+
+import { fetchContentPage } from "@/lib/services/storefront";
+import { CmsPageView } from "@/components/CmsPageView";
+
+export const revalidate = 60;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const page = await fetchContentPage("faq");
+  return {
+    title: page?.seoTitle ?? page?.title ?? "FAQ",
+    description: page?.seoDescription ?? "Frequently asked questions.",
+  };
+}
+
+export default async function FaqPage() {
+  const page = await fetchContentPage("faq");
+  if (page) return <CmsPageView page={page} />;
+  return <FaqPageStatic />;
 }

@@ -175,7 +175,18 @@ const NAV_LINK_ACTIVE_CLASS = "text-bronze-deep after:origin-left after:scale-x-
 
 const MEGA_ORDER: MegaCategory[] = ["women", "men"];
 
-export function Header() {
+export function Header({
+  settings,
+}: {
+  settings?: PublicStoreSettings | null;
+} = {}) {
+  const announcements =
+    settings && settings.announcements.length > 0
+      ? settings.announcements
+      : ANNOUNCEMENTS;
+  const showAnnouncements = settings ? settings.announcementEnabled : true;
+  const storeName = settings?.storeName || "VELORA";
+  const logoUrl = settings?.branding.logoUrl;
   const cart = useStore((s) => s.cart);
   const wishlist = useStore((s) => s.wishlist);
   const user = useStore((s) => s.user);
@@ -257,11 +268,12 @@ export function Header() {
       }}
     >
       {/* Announcement marquee */}
+      {showAnnouncements ? (
       <div className="overflow-hidden bg-ink py-2 text-ivory">
         <div className="flex w-max animate-marquee hover:[animation-play-state:paused]">
           {[0, 1].map((copy) => (
             <div key={copy} className="flex items-center" aria-hidden={copy === 1}>
-              {ANNOUNCEMENTS.map((announcement) => (
+              {announcements.map((announcement) => (
                 <span
                   key={`${copy}-${announcement}`}
                   className="flex items-center gap-3 px-6 text-[11px] font-semibold tracking-[0.22em] whitespace-nowrap uppercase"
@@ -276,6 +288,7 @@ export function Header() {
           ))}
         </div>
       </div>
+      ) : null}
 
       {/* Main bar */}
       <div
@@ -393,10 +406,15 @@ export function Header() {
           {/* Logo */}
           <Link
             href="/"
-            aria-label="VELORA home"
+            aria-label={`${storeName} home`}
             className="translate-x-[0.19em] font-display text-[27px] leading-none font-semibold tracking-[0.38em] text-ink"
           >
-            VELORA
+            {logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={logoUrl} alt={storeName} className="h-8 w-auto -translate-x-[0.19em]" />
+            ) : (
+              storeName
+            )}
           </Link>
 
           {/* Right icons */}

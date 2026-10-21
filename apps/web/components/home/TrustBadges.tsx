@@ -23,12 +23,27 @@ const BADGES = [
   },
 ];
 
-export function TrustBadges() {
+const ICONS = [Truck, RotateCcw, ShieldCheck, Leaf];
+
+export interface TrustBadgeItem {
+  title: string;
+  text: string;
+}
+
+export function TrustBadges({ items }: { items?: TrustBadgeItem[] } = {}) {
+  const badges =
+    items && items.length > 0
+      ? items.map((item, i) => ({
+          icon: ICONS[i % ICONS.length],
+          title: item.title,
+          copy: item.text,
+        }))
+      : BADGES;
   return (
     <section aria-label="VELORA promises" className="bg-ivory">
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <ul className="grid grid-cols-1 divide-y divide-ink/10 border-y border-ink/10 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
-          {BADGES.map((badge) => (
+          {badges.map((badge) => (
             <li
               key={badge.title}
               className="flex items-start gap-4 px-2 py-8 sm:px-6"

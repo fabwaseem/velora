@@ -42,10 +42,11 @@ export function shippingFor(amountAfterDiscount: number): number {
 
 export interface ApiShippingMethod {
   id: string;
-  code: "standard" | "express";
+  code: string;
   name: string;
   priceCents: number;
   etaText: string;
+  zone?: string;
 }
 
 /** GET /checkout/shipping-methods (API mode); mock methods otherwise. */
@@ -73,9 +74,13 @@ export interface ApiCheckoutInput {
     country: string;
     phone: string;
   };
-  shippingMethodCode: "standard" | "express";
+  shippingMethodCode: string;
   /** Raw card number as entered; converted to a `tok_<digits>` token. */
   cardNumber: string;
+  /** Payment method chosen at checkout (default 'card'). */
+  paymentMethod?: "card" | "bank" | "cod";
+  /** Bank-transfer reference supplied by the customer. */
+  paymentReference?: string;
   /** True when the store has a signed-in user (a session exists). */
   signedIn: boolean;
 }
@@ -104,6 +109,7 @@ export async function placeApiOrder(input: ApiCheckoutInput): Promise<Order> {
 
   await syncServerCart(input.lines, input.promoCode);
 
+  const method = input.paymentMethod ?? "card";
   const digits = input.cardNumber.replace(/\D/g, "");
   const dto = await apiFetch<ApiOrder>("/checkout", {
     method: "POST",
@@ -111,7 +117,13 @@ export async function placeApiOrder(input: ApiCheckoutInput): Promise<Order> {
     body: {
       shippingAddress: input.shippingAddress,
       shippingMethodCode: input.shippingMethodCode,
-      paymentMethodToken: `tok_${digits}`,
+      paymentMethod: method,
+      ...(method === "card"
+        ? { paymentMethodToken: `tok_${digits}` }
+        : {}),
+      ...(method === "bank" && input.paymentReference?.trim()
+        ? { paymentReference: input.paymentReference.trim() }
+        : {}),
     },
   });
   return apiOrderToWeb(dto);

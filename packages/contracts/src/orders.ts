@@ -1,3 +1,4 @@
+import { PaymentMethodKindSchema } from "./storefront.js";
 import { z } from "zod";
 
 import { CartTotalsDtoSchema } from "./cart.js";
@@ -85,6 +86,18 @@ export const OrderDtoSchema = z.object({
   totals: CartTotalsDtoSchema,
   /** Frozen copy of the delivery address at checkout time. */
   address: AddressSnapshotSchema,
+  paymentMethod: z.string().optional(),
+  codFeeCents: z.number().int().optional(),
+  /** Summary of the primary payment (method, status, review state). */
+  paymentSummary: z
+    .object({
+      provider: z.string(),
+      status: z.string(),
+      reference: z.string().optional(),
+      reviewNote: z.string().optional(),
+      proofUploaded: z.boolean().optional(),
+    })
+    .optional(),
   promoCode: z.string().optional(),
   carrier: z.string().optional(),
   trackingNo: z.string().optional(),
@@ -96,7 +109,8 @@ export type OrderDto = z.infer<typeof OrderDtoSchema>;
 
 /* ------------------------------- Checkout ------------------------------- */
 
-export const ShippingMethodCodeSchema = z.enum(["standard", "express"]);
+/** Shipping method codes are data (admin-managed), not a fixed enum. */
+export const ShippingMethodCodeSchema = z.string().trim().min(1);
 export type ShippingMethodCode = z.infer<typeof ShippingMethodCodeSchema>;
 
 /**
@@ -109,6 +123,9 @@ export const CheckoutRequestSchema = z
     address: CreateAddressSchema.optional(),
     shippingMethodCode: ShippingMethodCodeSchema,
     couponCode: z.string().trim().min(1).optional(),
+    paymentMethod: PaymentMethodKindSchema.optional(),
+    /** Bank transfer reference supplied by the customer, when known. */
+    paymentReference: z.string().trim().max(120).optional(),
   })
   .refine((v) => v.addressId !== undefined || v.address !== undefined, {
     message: "Provide either addressId or an inline address.",

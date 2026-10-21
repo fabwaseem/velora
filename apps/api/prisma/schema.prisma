@@ -33,10 +33,12 @@ enum OrderStatus {
 
 enum PaymentStatus {
   PENDING
+  AWAITING_VERIFICATION
   AUTHORIZED
   CAPTURED
   SUCCEEDED
   FAILED
+  REJECTED
   REFUNDED
   PARTIALLY_REFUNDED
 }
@@ -409,6 +411,7 @@ model ShippingMethod {
   name       String
   priceCents Int
   etaText    String
+  zone       String  @default("Nationwide")
   active     Boolean @default(true)
 }
 
@@ -434,9 +437,12 @@ model Order {
   address           Address?            @relation(fields: [addressId], references: [id], onDelete: SetNull)
   shippingAddress   Json
   shippingMethodCode String
+  paymentMethod     String              @default("card")
+  codFeeCents       Int                 @default(0)
   idempotencyKey    String              @unique
   items             OrderItem[]
   payments          Payment[]
+  paymentProof      PaymentProof?
   reservations      StockReservation[]
   shipment          Shipment?
   statusHistory     OrderStatusHistory[]
@@ -598,4 +604,82 @@ model AuditLog {
 
   @@index([entity, entityId])
   @@index([createdAt])
+}
+
+
+// ─── Storefront management (settings, CMS, media, payment proofs) ──────
+
+/** Singleton row (id = "singleton") holding all admin-managed store config. */
+model StoreSettings {
+  id                     String   @id @default("singleton")
+  storeName              String   @default("VELORA")
+  domain                 String   @default("velora.fabwaseem.com")
+  currency               String   @default("USD")
+  contactEmail           String   @default("")
+  contactPhone           String   @default("")
+  address                String   @default("")
+  taxRatePercent         Float    @default(8)
+  freeShipThresholdCents Int      @default(25000)
+  returnsWindowDays      Int      @default(30)
+  announcementEnabled    Boolean  @default(true)
+  announcements          Json     @default("[]")
+  branding               Json     @default("{}")
+  socialLinks            Json     @default("{}")
+  footerColumns          Json     @default("[]")
+  seo                    Json     @default("{}")
+  payments               Json     @default("{}")
+  email                  Json     @default("{}")
+  updatedAt              DateTime @updatedAt
+}
+
+/** Editable storefront content pages (about, faq, policies, …). */
+model ContentPage {
+  id             String   @id @default(cuid())
+  slug           String   @unique
+  title          String
+  body           String
+  seoTitle       String?
+  seoDescription String?
+  published      Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+/** Ordered, toggleable homepage sections rendered by the storefront. */
+model HomeSection {
+  id        String   @id @default(cuid())
+  type      String
+  title     String?
+  config    Json     @default("{}")
+  sortOrder Int      @default(0)
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([sortOrder])
+}
+
+/** Admin-uploaded images (logos, hero art, page media), served publicly. */
+model MediaAsset {
+  id        String   @id @default(cuid())
+  name      String
+  mimeType  String
+  sizeBytes Int
+  bytes     Bytes
+  createdAt DateTime @default(now())
+}
+
+/** Bank-transfer payment proof uploaded by a customer. Private: served
+ *  only to the order's owner and to admins — never publicly. */
+model PaymentProof {
+  id           String   @id @default(cuid())
+  orderId      String   @unique
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fileName     String
+  mimeType     String
+  sizeBytes    Int
+  bytes        Bytes
+  uploadedById String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }

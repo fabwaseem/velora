@@ -10,11 +10,6 @@ import {
 import { FAQS } from "@/lib/data/content";
 import { ContactForm } from "./_components/ContactForm";
 
-export const metadata: Metadata = {
-  title: "Support",
-  description:
-    "Contact the VELORA team by email, live chat or phone. We reply to every message within one working day.",
-};
 
 const CHANNELS = [
   {
@@ -37,7 +32,7 @@ const CHANNELS = [
   },
 ];
 
-export default function SupportPage() {
+function SupportPageStatic() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
       <p className="kicker text-bronze-deep">Support</p>
@@ -87,4 +82,23 @@ export default function SupportPage() {
       </div>
     </div>
   );
+}
+
+import { fetchContentPage } from "@/lib/services/storefront";
+import { CmsPageView } from "@/components/CmsPageView";
+
+export const revalidate = 60;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const page = await fetchContentPage("support");
+  return {
+    title: page?.seoTitle ?? page?.title ?? "Support",
+    description: page?.seoDescription ?? "Contact VELORA support.",
+  };
+}
+
+export default async function SupportPage() {
+  const page = await fetchContentPage("support");
+  if (page) return <CmsPageView page={page} />;
+  return <SupportPageStatic />;
 }

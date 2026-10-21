@@ -19,9 +19,27 @@ import type {
   PromotionDto,
   ReviewDto,
 } from "@repo/contracts";
-import { apiFetch, ApiError } from "./api-client";
+import { apiFetch, ApiError, API_URL } from "./api-client";
 
 export { ApiError };
+
+/** Multipart upload (media library). apiFetch is JSON-only, so uploads
+ *  post FormData directly with the session cookie. */
+export async function adminUpload<T>(path: string, formData: FormData): Promise<T> {
+  const res = await fetch(`${API_URL}/api/v1${path}`, {
+    method: "POST",
+    body: formData,
+    credentials: "include",
+  });
+  const data: unknown = await res.json().catch(() => null);
+  if (!res.ok) {
+    const message =
+      (data as { message?: string } | null)?.message ??
+      `Upload failed (${res.status})`;
+    throw new ApiError(res.status, message);
+  }
+  return data as T;
+}
 
 /* ───────────────────────────── Shared shapes ──────────────────────────── */
 
@@ -370,6 +388,107 @@ export function timeAgo(iso: string): string {
 }
 
 /** Order status state machine — mirrors ORDER_TRANSITIONS in the API. */
+/* ── Storefront management (settings / CMS / payments) ─────────────── */
+
+export interface StoreSettings {
+  storeName: string;
+  domain: string;
+  currency: string;
+  contactEmail: string;
+  contactPhone: string;
+  address: string;
+  taxRatePercent: number;
+  freeShipThresholdCents: number;
+  returnsWindowDays: number;
+  announcementEnabled: boolean;
+  announcements: string[];
+  branding: { logoUrl?: string; faviconUrl?: string; tagline?: string };
+  socialLinks: {
+    instagram?: string;
+    facebook?: string;
+    twitter?: string;
+    pinterest?: string;
+    tiktok?: string;
+    youtube?: string;
+  };
+  footerColumns: {
+    title: string;
+    links: { label: string; href: string }[];
+  }[];
+  seo: { title?: string; description?: string; ogImageUrl?: string };
+  payments: {
+    cardEnabled: boolean;
+    bank: {
+      enabled: boolean;
+      bankName: string;
+      accountTitle: string;
+      accountNumber: string;
+      iban: string;
+      instructions: string;
+      referenceHint: string;
+      requireProof: boolean;
+    };
+    cod: {
+      enabled: boolean;
+      feeCents: number;
+      minOrderCents: number | null;
+      maxOrderCents: number | null;
+      eligibleZones: string[];
+      note: string;
+    };
+  };
+  email: {
+    fromName: string;
+    fromEmail: string;
+    adminNotifyEmail: string;
+    notifyOnOrder: boolean;
+    orderConfirmationSubject: string;
+    paymentApprovedSubject: string;
+    paymentRejectedSubject: string;
+  };
+  updatedAt: string;
+}
+
+export interface ShippingMethodAdmin {
+  id: string;
+  code: string;
+  name: string;
+  priceCents: number;
+  etaText: string;
+  zone: string;
+  active: boolean;
+}
+
+export interface ContentPage {
+  id: string;
+  slug: string;
+  title: string;
+  body: string;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  published: boolean;
+  updatedAt: string;
+}
+
+export interface HomeSection {
+  id: string;
+  type: string;
+  title?: string | null;
+  config: Record<string, unknown>;
+  sortOrder: number;
+  enabled: boolean;
+  updatedAt: string;
+}
+
+export interface MediaItem {
+  id: string;
+  url: string;
+  name: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+}
+
 export const ORDER_TRANSITIONS: Record<string, string[]> = {
   PENDING_PAYMENT: ["PAID", "CANCELLED"],
   PAID: ["PROCESSING", "CANCELLED"],

@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, formatPrice } from "@/lib/format";
 import { useMounted } from "@/lib/hooks/use-mounted";
 import { useStore } from "@/lib/store/use-store";
+import { PaymentInfoPanel } from "@/components/orders/PaymentInfoPanel";
 
 export function ConfirmationClient({ id }: { id: string }) {
   const mounted = useMounted();
@@ -149,6 +150,8 @@ export function ConfirmationClient({ id }: { id: string }) {
           Tracking: {order.trackingNo}
         </p>
       </div>
+
+      <PaymentInfoPanel orderNumber={order.id} />
 
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Link

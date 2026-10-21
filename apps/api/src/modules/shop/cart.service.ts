@@ -339,7 +339,7 @@ export class CartService {
       }
     }
 
-    const totals = this.pricing.computeTotals({
+    const totals = await this.pricing.computeTotals({
       subtotalCents,
       discountCents,
       shippingMethodCode: 'standard',

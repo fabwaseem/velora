@@ -20,6 +20,7 @@ import { PaymentsModule } from './modules/payments/payments.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
 import { CheckoutModule } from './modules/checkout/checkout.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
+import { StorefrontModule } from './modules/storefront/storefront.module.js';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { AdminModule } from './modules/admin/admin.module.js';
     OrdersModule,
     CheckoutModule,
     AdminModule,
+    StorefrontModule,
   ],
   providers: [
     // Registered in the root module so it runs after the Better Auth

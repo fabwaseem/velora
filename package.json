@@ -7,7 +7,8 @@
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "check-types": "turbo run check-types",
-    "smoke:admin": "node scripts/admin-smoke.mjs"
+    "smoke:admin": "node scripts/admin-smoke.mjs",
+    "smoke:storefront": "node scripts/storefront-smoke.mjs"
   },
   "devDependencies": {
     "prettier": "3.9.6",
