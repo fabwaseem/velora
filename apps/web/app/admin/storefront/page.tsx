@@ -112,7 +112,7 @@ function PagesTab() {
       setForm(saved);
       setSelected(saved.slug);
       toast.success("Page saved — the storefront is updated.");
-      pages.refresh();
+      pages.reload();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Save failed.");
     } finally {
@@ -122,7 +122,7 @@ function PagesTab() {
 
   if (pages.loading) return <TableSkeleton />;
   if (pages.error)
-    return <ErrorState message={pages.error} onRetry={pages.refresh} />;
+    return <ErrorState message={pages.error} onRetry={pages.reload} />;
 
   return (
     <div className="grid gap-5 lg:grid-cols-[260px_1fr]">
@@ -293,7 +293,7 @@ function PagesTab() {
               setDeleting(false);
               setForm(null);
               setSelected(null);
-              pages.refresh();
+              pages.reload();
             }}
           />
         </Panel>
@@ -324,10 +324,14 @@ function SectionsTab() {
     const next = [...rows];
     const j = index + dir;
     if (j < 0 || j >= next.length) return;
-    [next[index], next[j]] = [next[j], next[index]];
+    const a = next[index];
+    const b = next[j];
+    if (!a || !b) return;
+    next[index] = b;
+    next[j] = a;
     try {
       await adminApi.reorderHomeSections(next.map((r) => r.id));
-      sections.refresh();
+      sections.reload();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Reorder failed.");
     }
@@ -341,7 +345,7 @@ function SectionsTab() {
         config: section.config,
         enabled: !section.enabled,
       });
-      sections.refresh();
+      sections.reload();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Update failed.");
     }
@@ -364,7 +368,7 @@ function SectionsTab() {
       });
       toast.success("Section saved — the homepage is updated.");
       setEditingId(null);
-      sections.refresh();
+      sections.reload();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Save failed.");
     } finally {
@@ -380,7 +384,7 @@ function SectionsTab() {
         enabled: true,
       });
       toast.success("Section added to the homepage.");
-      sections.refresh();
+      sections.reload();
       startEdit(created);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not add section.");
@@ -389,7 +393,7 @@ function SectionsTab() {
 
   if (sections.loading) return <TableSkeleton />;
   if (sections.error)
-    return <ErrorState message={sections.error} onRetry={sections.refresh} />;
+    return <ErrorState message={sections.error} onRetry={sections.reload} />;
 
   return (
     <div className="grid gap-5">
@@ -512,7 +516,7 @@ function SectionsTab() {
           await adminApi.deleteHomeSection(deleting.id);
           toast.success("Section deleted.");
           setDeleting(null);
-          sections.refresh();
+          sections.reload();
         }}
       />
     </div>
@@ -534,7 +538,7 @@ function MediaTab() {
       form.append("file", file);
       await adminUpload<MediaItem>("/admin/media", form);
       toast.success("Image uploaded.");
-      media.refresh();
+      media.reload();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Upload failed.");
     } finally {
@@ -544,7 +548,7 @@ function MediaTab() {
 
   if (media.loading) return <TableSkeleton />;
   if (media.error)
-    return <ErrorState message={media.error} onRetry={media.refresh} />;
+    return <ErrorState message={media.error} onRetry={media.reload} />;
 
   return (
     <Panel>
@@ -639,7 +643,7 @@ function MediaTab() {
           await adminApi.deleteMedia(deleting.id);
           toast.success("Image deleted.");
           setDeleting(null);
-          media.refresh();
+          media.reload();
         }}
       />
     </Panel>

@@ -122,11 +122,9 @@ export function CheckoutClient() {
       .then((res) => {
         if (cancelled) return;
         setPayMethods(res.methods);
-        if (
-          res.methods.length > 0 &&
-          !res.methods.some((m) => m.kind === "card")
-        ) {
-          setPayMethod(res.methods[0].kind);
+        const firstMethod = res.methods[0];
+        if (firstMethod && !res.methods.some((m) => m.kind === "card")) {
+          setPayMethod(firstMethod.kind);
         }
       })
       .catch(() => {

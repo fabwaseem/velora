@@ -56,7 +56,7 @@ export default function AdminPaymentsPage() {
   }
 
   if (settings.error) {
-    return <ErrorState message={settings.error} onRetry={settings.refresh} />;
+    return <ErrorState message={settings.error} onRetry={settings.reload} />;
   }
   if (settings.loading || !draft) return <TableSkeleton rows={8} />;
 

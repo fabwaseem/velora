@@ -20,7 +20,7 @@ export function MarkdownLite({ body }: { body: string }) {
         }
         if (block.startsWith("Q: ")) {
           const lines = block.split("\n");
-          const q = lines[0].slice(3).trim();
+          const q = (lines[0] ?? "").slice(3).trim();
           const a = lines
             .filter((l) => l.startsWith("A: "))
             .map((l) => l.slice(3).trim())
