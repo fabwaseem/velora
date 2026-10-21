@@ -20,15 +20,66 @@ export interface HeroSlide {
 const AUTOPLAY_MS = 6500;
 
 const imageVariants = {
-  enter: (dir: number) => ({ opacity: 0, x: dir >= 0 ? 56 : -56, scale: 1.06 }),
-  center: { opacity: 1, x: 0, scale: 1 },
-  exit: (dir: number) => ({ opacity: 0, x: dir >= 0 ? -56 : 56, scale: 1.02 }),
+  enter: (dir: number) => ({
+    opacity: 0,
+    x: dir >= 0 ? 56 : -56,
+    scale: 1.06,
+    filter: "blur(10px)",
+  }),
+  center: { opacity: 1, x: 0, scale: 1, filter: "blur(0px)" },
+  exit: (dir: number) => ({
+    opacity: 0,
+    x: dir >= 0 ? -56 : 56,
+    scale: 1.02,
+    filter: "blur(6px)",
+  }),
 };
 
-const copyVariants = {
-  enter: (dir: number) => ({ opacity: 0, y: 26, x: dir >= 0 ? 18 : -18 }),
-  center: { opacity: 1, y: 0, x: 0 },
-  exit: (dir: number) => ({ opacity: 0, y: -14, x: dir >= 0 ? -12 : 12 }),
+/** Staged entrance: container only orchestrates timing; children perform. */
+const copyContainerVariants = {
+  enter: { opacity: 0 },
+  center: {
+    opacity: 1,
+    transition: { staggerChildren: 0.09, delayChildren: 0.2 },
+  },
+  exit: { opacity: 0, y: -14, transition: { duration: 0.22, ease: "easeIn" as const } },
+};
+
+const fadeUpVariants = {
+  enter: (dir: number) => ({ opacity: 0, y: 24, x: dir >= 0 ? 10 : -10 }),
+  center: {
+    opacity: 1,
+    y: 0,
+    x: 0,
+    transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] as const },
+  },
+  exit: { opacity: 0, transition: { duration: 0.15 } },
+};
+
+const lineGrowVariants = {
+  enter: { scaleX: 0, opacity: 0 },
+  center: {
+    scaleX: 1,
+    opacity: 1,
+    transition: { duration: 0.8, ease: [0.22, 1, 0.36, 1] as const },
+  },
+  exit: { opacity: 0, transition: { duration: 0.15 } },
+};
+
+const titleVariants = {
+  enter: {},
+  center: { transition: { staggerChildren: 0.055 } },
+  exit: {},
+};
+
+/** Each word rises from behind an overflow mask — the editorial reveal. */
+const wordVariants = {
+  enter: { y: "115%" },
+  center: {
+    y: "0%",
+    transition: { duration: 0.85, ease: [0.22, 1, 0.36, 1] as const },
+  },
+  exit: { y: "-40%", opacity: 0, transition: { duration: 0.15 } },
 };
 
 /**
@@ -126,24 +177,52 @@ export function Hero({ slides }: { slides: HeroSlide[] }) {
               <motion.div
                 key={index}
                 custom={direction}
-                variants={copyVariants}
+                variants={copyContainerVariants}
                 initial="enter"
                 animate="center"
                 exit="exit"
-                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                 className="max-w-2xl"
               >
-                <p className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.32em] text-ivory/85">
-                  <span className="h-px w-10 bg-bronze-soft" aria-hidden />
+                <motion.p
+                  variants={fadeUpVariants}
+                  className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.32em] text-ivory/85"
+                >
+                  <motion.span
+                    variants={lineGrowVariants}
+                    className="h-px w-10 origin-left bg-bronze-soft"
+                    aria-hidden
+                  />
                   {slide.kicker}
-                </p>
-                <h1 className="mt-5 font-display text-5xl font-medium leading-[1.02] tracking-[-0.01em] text-ivory sm:text-6xl lg:text-7xl">
-                  {slide.title}
-                </h1>
-                <p className="mt-5 max-w-md text-[15px] leading-relaxed text-ivory/80">
+                </motion.p>
+                <motion.h1
+                  variants={titleVariants}
+                  className="mt-5 font-display text-5xl font-medium leading-[1.04] tracking-[-0.01em] text-ivory sm:text-6xl lg:text-7xl"
+                >
+                  {slide.title.split(" ").map((word, i, words) => (
+                    <span
+                      key={`${word}-${i}`}
+                      className="-mb-[0.12em] inline-block overflow-hidden pb-[0.12em] align-bottom"
+                    >
+                      <motion.span
+                        variants={wordVariants}
+                        className="inline-block will-change-transform"
+                      >
+                        {word}
+                        {i < words.length - 1 ? " " : ""}
+                      </motion.span>
+                    </span>
+                  ))}
+                </motion.h1>
+                <motion.p
+                  variants={fadeUpVariants}
+                  className="mt-5 max-w-md text-[15px] leading-relaxed text-ivory/80"
+                >
                   {slide.sub}
-                </p>
-                <div className="mt-8 flex flex-wrap items-center gap-4">
+                </motion.p>
+                <motion.div
+                  variants={fadeUpVariants}
+                  className="mt-8 flex flex-wrap items-center gap-4"
+                >
                   <Link
                     href={slide.primaryCta.href}
                     className="group inline-flex items-center gap-2 bg-ivory px-7 py-3.5 text-[12px] font-semibold uppercase tracking-[0.22em] text-ink transition-colors duration-300 hover:bg-bronze-soft"
@@ -159,7 +238,7 @@ export function Hero({ slides }: { slides: HeroSlide[] }) {
                       {slide.secondaryCta.label}
                     </Link>
                   ) : null}
-                </div>
+                </motion.div>
               </motion.div>
             </AnimatePresence>
           </div>
