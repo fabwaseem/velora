@@ -336,7 +336,15 @@ export default function AdminProductEditorPage({
                 onValueChange={(v) => set("categorySlug", v ?? "")}
               >
                 <SelectTrigger className="h-10 w-full rounded-lg bg-white dark:bg-zinc-900">
-                  <SelectValue placeholder="Choose category" />
+                  {/* Explicit label: Base UI cannot resolve the closed
+                      select's label when value + items arrive async. */}
+                  <SelectValue placeholder="Choose category">
+                    {form.categorySlug
+                      ? ((categories.data ?? []).find(
+                          (c) => c.slug === form.categorySlug,
+                        )?.name ?? form.categorySlug)
+                      : undefined}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {(categories.data ?? []).map((c) => (
@@ -498,7 +506,13 @@ export default function AdminProductEditorPage({
                   onValueChange={(v) => set("brandSlug", v ?? "")}
                 >
                   <SelectTrigger className="mt-2.5 h-10 w-full rounded-lg bg-white dark:bg-zinc-900">
-                    <SelectValue placeholder="No brand" />
+                    <SelectValue placeholder="No brand">
+                      {!form.brandSlug || form.brandSlug === "__none__"
+                        ? "No brand"
+                        : ((brands.data ?? []).find(
+                            (b) => b.slug === form.brandSlug,
+                          )?.name ?? form.brandSlug)}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="__none__">No brand</SelectItem>
