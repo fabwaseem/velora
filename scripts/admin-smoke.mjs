@@ -44,6 +44,9 @@ async function call(base, path, { method = "GET", body, auth = true } = {}) {
     method,
     headers: {
       "Content-Type": "application/json",
+      // Node fetch sends `Origin: null`, which the auth origin check
+      // rejects — present the storefront origin like a real browser.
+      ...(base === API ? { Origin: WEB } : {}),
       ...(auth && cookie ? { Cookie: cookie } : {}),
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
