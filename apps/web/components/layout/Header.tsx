@@ -33,27 +33,21 @@ function CountBadge({ count }: { count: number }) {
   );
 }
 
-const megaVariants = {
+const megaContentVariants = {
   enter: (dir: number) => ({
     opacity: 0,
-    x: dir !== 0 ? 44 * dir : 0,
-    y: dir === 0 ? 10 : 0,
+    x: dir !== 0 ? 40 * dir : 0,
+    y: dir === 0 ? 8 : 0,
   }),
   center: { opacity: 1, x: 0, y: 0 },
   exit: (dir: number) => ({
     opacity: 0,
-    x: dir !== 0 ? -28 * dir : 0,
-    y: dir === 0 ? 6 : 0,
+    x: dir !== 0 ? -26 * dir : 0,
+    transition: { duration: 0.16, ease: "easeIn" as const },
   }),
 };
 
-function MegaMenu({
-  category,
-  direction,
-}: {
-  category: MegaCategory;
-  direction: number;
-}) {
+function MegaMenuContent({ category }: { category: MegaCategory }) {
   const label = category === "women" ? "Women" : "Men";
   const inCategory = PRODUCTS.filter((p) => p.category === category);
   const bestsellers = inCategory.filter((p) => p.badges.includes("bestseller"));
@@ -67,78 +61,108 @@ function MegaMenu({
   ];
 
   return (
+    <>
+      <nav aria-label={`${label} categories`}>
+        <p className="kicker mb-4 text-clay">Categories</p>
+        <ul className="space-y-2.5">
+          {categoryLinks.map((link) => (
+            <li key={link.label}>
+              <Link
+                href={link.href}
+                className="font-display text-lg text-ink transition-colors hover:text-bronze-deep hover:underline hover:decoration-bronze hover:underline-offset-4"
+              >
+                {link.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <nav aria-label="Collections">
+        <p className="kicker mb-4 text-clay">Collections</p>
+        <ul className="space-y-2.5">
+          {COLLECTIONS.map((collection) => (
+            <li key={collection.slug}>
+              <Link
+                href={`/collections/${collection.slug}`}
+                className="font-display text-lg text-ink transition-colors hover:text-bronze-deep hover:underline hover:decoration-bronze hover:underline-offset-4"
+              >
+                {collection.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <div>
+        <p className="kicker mb-4 text-clay">Featured</p>
+        <div className="grid grid-cols-2 gap-4">
+          {featured.map((product) => (
+            <Link
+              key={product.slug}
+              href={`/product/${product.slug}`}
+              className="group/item block min-w-0"
+            >
+              <span className="relative block aspect-[4/3] overflow-hidden bg-linen">
+                {product.images[0] ? (
+                  <Image
+                    src={product.images[0].src}
+                    alt={product.images[0].alt || product.name}
+                    fill
+                    sizes="(max-width: 1440px) 22vw, 320px"
+                    className="object-cover transition-transform duration-700 group-hover/item:scale-105"
+                  />
+                ) : null}
+              </span>
+              <span className="mt-2 block truncate font-display text-base text-ink group-hover/item:underline group-hover/item:decoration-bronze group-hover/item:underline-offset-4">
+                {product.name}
+              </span>
+              <span className="block text-sm font-semibold text-ink">
+                {formatPrice(product.price)}
+              </span>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
+/**
+ * One fixed panel under the bar. The panel itself only animates on
+ * open/close; switching Women <-> Men swaps the inner content, which is
+ * the only thing that slides (direction of travel preserved).
+ */
+function MegaMenuPanel({
+  category,
+  direction,
+}: {
+  category: MegaCategory;
+  direction: number;
+}) {
+  return (
     <motion.div
-      custom={direction}
-      variants={megaVariants}
-      initial="enter"
-      animate="center"
-      exit="exit"
-      transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 6, transition: { duration: 0.18 } }}
+      transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
       className="absolute inset-x-0 top-full hidden border-y border-ink/10 bg-cream shadow-xl lg:block"
     >
-      <div className="mx-auto grid max-w-[1440px] grid-cols-[1fr_1fr_2fr] gap-10 px-6 py-10 lg:px-10">
-        <nav aria-label={`${label} categories`}>
-          <p className="kicker mb-4 text-clay">Categories</p>
-          <ul className="space-y-2.5">
-            {categoryLinks.map((link) => (
-              <li key={link.label}>
-                <Link
-                  href={link.href}
-                  className="font-display text-lg text-ink transition-colors hover:text-bronze-deep hover:underline hover:decoration-bronze hover:underline-offset-4"
-                >
-                  {link.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <nav aria-label="Collections">
-          <p className="kicker mb-4 text-clay">Collections</p>
-          <ul className="space-y-2.5">
-            {COLLECTIONS.map((collection) => (
-              <li key={collection.slug}>
-                <Link
-                  href={`/collections/${collection.slug}`}
-                  className="font-display text-lg text-ink transition-colors hover:text-bronze-deep hover:underline hover:decoration-bronze hover:underline-offset-4"
-                >
-                  {collection.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <div>
-          <p className="kicker mb-4 text-clay">Featured</p>
-          <div className="grid grid-cols-2 gap-4">
-            {featured.map((product) => (
-              <Link
-                key={product.slug}
-                href={`/product/${product.slug}`}
-                className="group/item block min-w-0"
-              >
-                <span className="relative block aspect-[4/3] overflow-hidden bg-linen">
-                  {product.images[0] ? (
-                    <Image
-                      src={product.images[0].src}
-                      alt={product.images[0].alt || product.name}
-                      fill
-                      sizes="(max-width: 1440px) 22vw, 320px"
-                      className="object-cover transition-transform duration-700 group-hover/item:scale-105"
-                    />
-                  ) : null}
-                </span>
-                <span className="mt-2 block truncate font-display text-base text-ink group-hover/item:underline group-hover/item:decoration-bronze group-hover/item:underline-offset-4">
-                  {product.name}
-                </span>
-                <span className="block text-sm font-semibold text-ink">
-                  {formatPrice(product.price)}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </div>
+      <div className="mx-auto max-w-[1440px] overflow-hidden px-6 py-10 lg:px-10">
+        <AnimatePresence mode="wait" initial={false} custom={direction}>
+          <motion.div
+            key={category}
+            custom={direction}
+            variants={megaContentVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+            className="grid grid-cols-[1fr_1fr_2fr] gap-10"
+          >
+            <MegaMenuContent category={category} />
+          </motion.div>
+        </AnimatePresence>
       </div>
     </motion.div>
   );
@@ -305,25 +329,30 @@ export function Header() {
                 </button>
                 <AnimatePresence>
                   {collectionsOpen ? (
-                    <motion.ul
+                    <motion.div
                       initial={{ opacity: 0, y: 6, x: "-50%" }}
                       animate={{ opacity: 1, y: 0, x: "-50%" }}
                       exit={{ opacity: 0, y: 6, x: "-50%" }}
                       transition={{ duration: 0.18 }}
-                      className="absolute top-full left-1/2 z-50 mt-3 w-60 border border-ink/10 bg-cream py-2 shadow-xl"
+                      className="absolute top-full left-1/2 z-50 w-60 pt-3"
                     >
-                      {COLLECTIONS.map((collection) => (
-                        <li key={collection.slug}>
-                          <Link
-                            href={`/collections/${collection.slug}`}
-                            className="block px-5 py-2.5 font-display text-base tracking-normal normal-case text-ink transition-colors hover:bg-parchment hover:text-bronze-deep"
-                            onClick={() => setCollectionsOpen(false)}
-                          >
-                            {collection.name}
-                          </Link>
-                        </li>
-                      ))}
-                    </motion.ul>
+                      {/* pt-3 is an invisible hover bridge: without it the
+                          gap between button and menu closed the dropdown
+                          before the cursor could reach it. */}
+                      <ul className="border border-ink/10 bg-cream py-2 shadow-xl">
+                        {COLLECTIONS.map((collection) => (
+                          <li key={collection.slug}>
+                            <Link
+                              href={`/collections/${collection.slug}`}
+                              className="block px-5 py-2.5 font-display text-base tracking-normal normal-case text-ink transition-colors hover:bg-parchment hover:text-bronze-deep"
+                              onClick={() => setCollectionsOpen(false)}
+                            >
+                              {collection.name}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </motion.div>
                   ) : null}
                 </AnimatePresence>
               </div>
@@ -376,9 +405,13 @@ export function Header() {
           </div>
         </div>
 
-        <AnimatePresence custom={megaDirection}>
+        <AnimatePresence>
           {mega ? (
-            <MegaMenu key={mega} category={mega} direction={megaDirection} />
+            <MegaMenuPanel
+              key="mega-panel"
+              category={mega}
+              direction={megaDirection}
+            />
           ) : null}
         </AnimatePresence>
       </div>
