@@ -121,6 +121,17 @@ function SidebarNav({
   badges: { reviews: number; stock: number };
   onNavigate?: () => void;
 }) {
+  // Only the single most specific nav item is active: on
+  // /admin/settings/payments the Payments item wins over Settings, while
+  // detail pages (/admin/products/[id]) still light up their parent item.
+  const allHrefs = NAV_GROUPS.flatMap((g) => g.items.map((i) => i.href));
+  const activeHref = allHrefs
+    .filter((href) =>
+      href === "/admin"
+        ? pathname === "/admin"
+        : pathname === href || pathname.startsWith(`${href}/`),
+    )
+    .sort((a, b) => b.length - a.length)[0];
   return (
     <nav className="flex-1 space-y-7 overflow-y-auto px-3 py-6">
       {NAV_GROUPS.map((group) => (
@@ -130,10 +141,7 @@ function SidebarNav({
           </p>
           <ul className="space-y-0.5">
             {group.items.map((item) => {
-              const active =
-                item.href === "/admin"
-                  ? pathname === "/admin"
-                  : pathname.startsWith(item.href);
+              const active = item.href === activeHref;
               const badge = item.badgeKey ? badges[item.badgeKey] : 0;
               return (
                 <li key={item.href}>

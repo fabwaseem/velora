@@ -12,7 +12,7 @@
  *   4. a bank order places as AWAITING_VERIFICATION, accepts a proof
  *      upload (which does NOT pay it), and only an admin approval marks
  *      it PAID,
- *   5. CMS pages + homepage sections round-trip through the public API,
+ *   5. homepage sections round-trip through the public API,
  *   6. public settings never leak payment/email internals.
  * All changes are reverted at the end; test orders are cancelled.
  *
@@ -264,19 +264,6 @@ let bankOrderNumber;
 
 /* 7 ── CMS round-trip */
 {
-  const slug = `smoke-page-${Date.now().toString(36)}`;
-  const up = await admin.call("/admin/content-pages", {
-    method: "PUT",
-    body: { slug, title: "Smoke Page", body: "Hello from the smoke test.", published: true },
-  });
-  check("CMS page upsert", up.status === 200 || up.status === 201, `got ${up.status}`);
-  const pub = await fetch(`${API}/storefront/pages/${slug}`);
-  check("CMS page public", pub.status === 200);
-  const del = await admin.call(`/admin/content-pages/${slug}`, { method: "DELETE" });
-  check("CMS page delete", del.status === 200);
-  const gone = await fetch(`${API}/storefront/pages/${slug}`);
-  check("CMS page 404 after delete", gone.status === 404);
-
   const home = await fetch(`${API}/storefront/home-sections`).then((r) => r.json());
   check("home sections seeded + public", Array.isArray(home) && home.length >= 5, `got ${home?.length}`);
   const created = await admin.call("/admin/home-sections", {

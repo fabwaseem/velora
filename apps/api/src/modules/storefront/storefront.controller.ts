@@ -6,7 +6,7 @@ import { CmsService } from './cms.service.js';
 import { SettingsService } from './settings.service.js';
 
 /**
- * Public storefront configuration + CMS endpoints. Only data that is safe
+ * Public storefront configuration + CMS endpoints (homepage sections). Only data that is safe
  * for anonymous visitors is exposed here: bank account details are NOT
  * part of the public settings (they are served by /checkout/payment-methods
  * to shoppers at checkout), and payment proofs are never public.
@@ -22,16 +22,6 @@ export class StorefrontController {
   @Get('settings')
   publicSettings() {
     return this.settings.getPublicSettings();
-  }
-
-  @Get('pages')
-  pages() {
-    return this.cms.listPages(true);
-  }
-
-  @Get('pages/:slug')
-  page(@Param('slug') slug: string) {
-    return this.cms.getPage(slug, true);
   }
 
   @Get('home-sections')

@@ -353,24 +353,6 @@ export const adminApi = {
     ),
 
   /* ── Storefront CMS ───────────────────────────────────────────────── */
-  contentPages: () => apiFetch<ContentPage[]>("/admin/content-pages"),
-  upsertContentPage: (body: {
-    slug: string;
-    title: string;
-    body: string;
-    seoTitle?: string | null;
-    seoDescription?: string | null;
-    published: boolean;
-  }) =>
-    apiFetch<ContentPage>("/admin/content-pages", {
-      method: "PUT",
-      body,
-    }),
-  deleteContentPage: (slug: string) =>
-    apiFetch<{ ok: boolean }>(
-      `/admin/content-pages/${encodeURIComponent(slug)}`,
-      { method: "DELETE" },
-    ),
   homeSections: () => apiFetch<HomeSection[]>("/admin/home-sections"),
   createHomeSection: (body: {
     type: string;
@@ -559,16 +541,6 @@ export interface ShippingMethodAdmin {
   active: boolean;
 }
 
-export interface ContentPage {
-  id: string;
-  slug: string;
-  title: string;
-  body: string;
-  seoTitle?: string | null;
-  seoDescription?: string | null;
-  published: boolean;
-  updatedAt: string;
-}
 
 export interface HomeSection {
   id: string;

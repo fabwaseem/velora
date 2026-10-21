@@ -8,9 +8,7 @@ import { z } from 'zod';
 
 import {
   ReorderHomeSectionsSchema,
-  UpsertContentPageSchema,
   UpsertHomeSectionSchema,
-  type ContentPageDto,
   type HomeSectionDto,
 } from '@repo/contracts';
 
@@ -20,7 +18,6 @@ import { CacheService } from '../../infra/redis/cache.service.js';
 import { AuditService } from '../../infra/audit/audit.service.js';
 import type { AdminActor } from '../admin/admin.service.js';
 import {
-  DEFAULT_CONTENT_PAGES,
   DEFAULT_HOME_SECTIONS,
 } from './storefront.defaults.js';
 
@@ -43,8 +40,8 @@ import {
 export { assertValidUpload, IMAGE_MIME_TYPES, type UploadedFileLike };
 
 /**
- * Storefront CMS: content pages, homepage sections and uploaded media.
- * Pages and sections are seeded from the pre-CMS site content on first use;
+ * Storefront CMS: homepage sections and uploaded media.
+ * Sections are seeded from the pre-CMS site content on first use;
  * every write is audited and invalidates the `storefront:` cache prefix.
  */
 @Injectable()
@@ -67,20 +64,7 @@ export class CmsService implements OnModuleInit {
 
   async ensureSeeded(): Promise<void> {
     if (this.seeded) return;
-    const [pages, sections] = await Promise.all([
-      this.prisma.contentPage.count(),
-      this.prisma.homeSection.count(),
-    ]);
-    if (pages === 0) {
-      await this.prisma.contentPage.createMany({
-        data: DEFAULT_CONTENT_PAGES.map((p) => ({
-          slug: p.slug,
-          title: p.title,
-          body: p.body,
-          seoDescription: p.seoDescription ?? null,
-        })),
-      });
-    }
+    const sections = await this.prisma.homeSection.count();
     if (sections === 0) {
       await this.prisma.homeSection.createMany({
         data: DEFAULT_HOME_SECTIONS.map((s, i) => ({
@@ -113,91 +97,6 @@ export class CmsService implements OnModuleInit {
       meta,
       ip: actor.ip,
     });
-  }
-
-  /* ── Content pages ─────────────────────────────────────────────────── */
-
-  private toPageDto(p: {
-    id: string;
-    slug: string;
-    title: string;
-    body: string;
-    seoTitle: string | null;
-    seoDescription: string | null;
-    published: boolean;
-    updatedAt: Date;
-  }): ContentPageDto {
-    return {
-      id: p.id,
-      slug: p.slug,
-      title: p.title,
-      body: p.body,
-      seoTitle: p.seoTitle,
-      seoDescription: p.seoDescription,
-      published: p.published,
-      updatedAt: p.updatedAt.toISOString(),
-    };
-  }
-
-  async listPages(publishedOnly = false): Promise<ContentPageDto[]> {
-    await this.ensureSeeded();
-    const rows = await this.prisma.contentPage.findMany({
-      where: publishedOnly ? { published: true } : undefined,
-      orderBy: { slug: 'asc' },
-    });
-    return rows.map((r) => this.toPageDto(r));
-  }
-
-  async getPage(
-    slug: string,
-    publishedOnly = false,
-  ): Promise<ContentPageDto> {
-    await this.ensureSeeded();
-    const row = await this.prisma.contentPage.findUnique({
-      where: { slug },
-    });
-    if (!row || (publishedOnly && !row.published)) {
-      throw new NotFoundException('Page not found.');
-    }
-    return this.toPageDto(row);
-  }
-
-  async upsertPage(actor: AdminActor, body: unknown): Promise<ContentPageDto> {
-    const input = parseWith(UpsertContentPageSchema, body);
-    await this.ensureSeeded();
-    const row = await this.prisma.contentPage.upsert({
-      where: { slug: input.slug },
-      create: {
-        slug: input.slug,
-        title: input.title,
-        body: input.body,
-        seoTitle: input.seoTitle ?? null,
-        seoDescription: input.seoDescription ?? null,
-        published: input.published,
-      },
-      update: {
-        title: input.title,
-        body: input.body,
-        seoTitle: input.seoTitle ?? null,
-        seoDescription: input.seoDescription ?? null,
-        published: input.published,
-      },
-    });
-    await this.audit(actor, 'admin.content-page.upsert', 'ContentPage', row.id, {
-      slug: row.slug,
-    });
-    await this.invalidate();
-    return this.toPageDto(row);
-  }
-
-  async deletePage(actor: AdminActor, slug: string): Promise<void> {
-    const row = await this.prisma.contentPage.findUnique({ where: { slug } });
-    if (!row) throw new NotFoundException('Page not found.');
-    await this.prisma.contentPage.delete({ where: { slug } });
-    await this.audit(actor, 'admin.content-page.delete', 'ContentPage', row.id, {
-      slug,
-    });
-    await this.invalidate();
   }
 
   /* ── Homepage sections ─────────────────────────────────────────────── */

@@ -56,21 +56,12 @@ function FaqPageStatic() {
   );
 }
 
-import { fetchContentPage } from "@/lib/services/storefront";
-import { CmsPageView } from "@/components/CmsPageView";
+export const metadata: Metadata = {
+  title: "Frequently Asked Questions",
+  description:
+    "Answers about VELORA sizing, shipping, returns, repairs and the permanent collection — plus how to reach our team.",
+};
 
-export const revalidate = 60;
-
-export async function generateMetadata(): Promise<Metadata> {
-  const page = await fetchContentPage("faq");
-  return {
-    title: page?.seoTitle ?? page?.title ?? "FAQ",
-    description: page?.seoDescription ?? "Frequently asked questions.",
-  };
-}
-
-export default async function FaqPage() {
-  const page = await fetchContentPage("faq");
-  if (page) return <CmsPageView page={page} />;
+export default function FaqPage() {
   return <FaqPageStatic />;
 }
