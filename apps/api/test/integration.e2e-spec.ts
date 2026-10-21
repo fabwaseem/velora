@@ -31,10 +31,11 @@ let app: INestApplication<App>;
 let prisma: any;
 
 const http = () => request(app.getHttpServer());
-const cookieOf = (res: request.Response): string =>
-  (res.headers['set-cookie'] ?? [])
-    .map((c: string) => c.split(';')[0])
-    .join('; ');
+const cookieOf = (res: request.Response): string => {
+  const raw = res.headers['set-cookie'] ?? [];
+  const arr = Array.isArray(raw) ? raw : [raw];
+  return arr.map((c: string) => c.split(';')[0]).join('; ');
+};
 
 async function signUp(email: string, name: string, password = 'Test-Pass-1234') {
   const res = await http()
