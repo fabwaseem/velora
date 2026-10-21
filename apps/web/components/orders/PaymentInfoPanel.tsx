@@ -33,15 +33,24 @@ export function PaymentInfoPanel({ orderNumber }: { orderNumber: string }) {
 
   const load = useCallback(async () => {
     if (!apiMode) return;
+    // The order itself is the source of truth — the panel (and especially
+    // the proof upload) must render even if the payment-methods lookup
+    // fails or bank transfers were disabled after the order was placed.
     try {
-      const [dto, methods] = await Promise.all([
-        apiFetch<OrderDto>(`/orders/${encodeURIComponent(orderNumber)}`),
-        apiFetch<{ methods: PaymentMethodOption[] }>("/checkout/payment-methods"),
-      ]);
+      const dto = await apiFetch<OrderDto>(
+        `/orders/${encodeURIComponent(orderNumber)}`,
+      );
       setOrder(dto);
+    } catch {
+      return; /* panel is supplementary — the order page itself still works */
+    }
+    try {
+      const methods = await apiFetch<{ methods: PaymentMethodOption[] }>(
+        "/checkout/payment-methods",
+      );
       setBank(methods.methods.find((m) => m.kind === "bank")?.bank ?? null);
     } catch {
-      /* panel is supplementary — the order page itself still works */
+      /* bank detail rows are an enhancement, not a requirement */
     }
   }, [orderNumber]);
 

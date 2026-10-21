@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Building2, CheckCircle2, CreditCard, ExternalLink, HandCoins, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import type { OrderDto } from "@repo/contracts";
@@ -45,6 +45,27 @@ export function PaymentPanel({
   const summary = order.paymentSummary;
   const paymentStatus = summary?.status ?? order.paymentStatus ?? "PENDING";
   const awaitingReview = method === "bank" && paymentStatus === "AWAITING_VERIFICATION";
+
+  // When payment settings require a proof, approval stays locked until the
+  // customer uploads one (the API enforces this too — the UI mirrors it so
+  // the action never looks available when it would be rejected).
+  const [requireProof, setRequireProof] = useState(false);
+  useEffect(() => {
+    if (!awaitingReview) return;
+    let cancelled = false;
+    adminApi
+      .settings()
+      .then((s) => {
+        if (!cancelled) setRequireProof(s.payments.bank.requireProof);
+      })
+      .catch(() => {
+        /* leave unlocked in the UI; the API remains the enforcer */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [awaitingReview]);
+  const proofBlocked = awaitingReview && requireProof && !summary?.proofUploaded;
 
   async function approve() {
     setBusy(true);
@@ -142,22 +163,30 @@ export function PaymentPanel({
               </p>
             ) : null}
             {awaitingReview ? (
-              <div className="flex gap-2 pt-1">
-                <Button
-                  className="h-9 flex-1 rounded-lg bg-emerald-700 text-white hover:bg-emerald-800"
-                  disabled={busy}
-                  onClick={() => setApproveOpen(true)}
-                >
-                  <CheckCircle2 className="mr-1.5 h-4 w-4" /> Approve payment
-                </Button>
-                <Button
-                  variant="outline"
-                  className="h-9 flex-1 rounded-lg text-red-600"
-                  disabled={busy}
-                  onClick={() => setRejectOpen(true)}
-                >
-                  <XCircle className="mr-1.5 h-4 w-4" /> Reject
-                </Button>
+              <div className="grid gap-2 pt-1">
+                <div className="flex gap-2">
+                  <Button
+                    className="h-9 flex-1 rounded-lg bg-emerald-700 text-white hover:bg-emerald-800"
+                    disabled={busy || proofBlocked}
+                    onClick={() => setApproveOpen(true)}
+                  >
+                    <CheckCircle2 className="mr-1.5 h-4 w-4" /> Approve payment
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="h-9 flex-1 rounded-lg text-red-600"
+                    disabled={busy}
+                    onClick={() => setRejectOpen(true)}
+                  >
+                    <XCircle className="mr-1.5 h-4 w-4" /> Reject
+                  </Button>
+                </div>
+                {proofBlocked ? (
+                  <p className="text-[13px] text-zinc-500">
+                    Approval is locked until the customer uploads a payment
+                    proof — proof upload is required in payment settings.
+                  </p>
+                ) : null}
               </div>
             ) : null}
           </>
