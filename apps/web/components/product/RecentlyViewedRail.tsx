@@ -50,7 +50,7 @@ export function RecentlyViewedRail({ excludeSlug }: RecentlyViewedRailProps) {
     };
   }, [mounted, slugKey]);
 
-  if (!mounted || products.length < 2) return null;
+  if (!mounted || products.length < 1) return null;
 
   return (
     <section aria-label="Recently viewed" className="mt-20 sm:mt-24">
