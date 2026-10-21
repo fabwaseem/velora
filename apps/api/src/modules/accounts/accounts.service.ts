@@ -99,9 +99,16 @@ export class AccountsService {
   }
 
   async deleteAccount(userId: string, ip?: string): Promise<{ deleted: true }> {
-    const user = await this.prisma.user.update({
-      where: { id: userId },
-      data: { deletedAt: new Date(), disabled: true },
+    // Soft-delete AND revoke every session in one transaction: the
+    // account is locked out immediately, on every device — any cookie
+    // minted before deletion stops resolving the moment this commits.
+    const user = await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.user.update({
+        where: { id: userId },
+        data: { deletedAt: new Date(), disabled: true },
+      });
+      await tx.session.deleteMany({ where: { userId } });
+      return updated;
     });
     await this.audit.record({
       actorId: userId,

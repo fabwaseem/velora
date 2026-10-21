@@ -524,6 +524,103 @@ describe('webhooks', () => {
   });
 });
 
+describe('account lockout: soft-delete + disable', () => {
+  it('delete-me revokes all sessions: old cookie is dead on every route', async () => {
+    const victim = await signUp(`victim-${stamp}@velora.test`, 'Delete Me');
+    const before = await http().get('/api/v1/cart').set('Cookie', victim.cookie);
+    expect(before.status).toBe(200);
+    const sessionsBefore = await prisma.session.count({
+      where: { userId: victim.user.id },
+    });
+    expect(sessionsBefore).toBeGreaterThan(0);
+
+    const del = await http()
+      .delete('/api/v1/account/me')
+      .set('Cookie', victim.cookie);
+    expect(del.status, JSON.stringify(del.body)).toBe(200);
+
+    // Every session row is gone — revocation, not just a flag.
+    const sessionsAfter = await prisma.session.count({
+      where: { userId: victim.user.id },
+    });
+    expect(sessionsAfter).toBe(0);
+
+    // The pre-deletion cookie is useless everywhere.
+    const cart = await http().get('/api/v1/cart').set('Cookie', victim.cookie);
+    expect(cart.status).toBe(401);
+    const me = await http()
+      .get('/api/v1/account/me')
+      .set('Cookie', victim.cookie);
+    expect(me.status).toBe(401);
+  });
+
+  it('a soft-deleted user cannot sign in again', async () => {
+    const email = `gone-${stamp}@velora.test`;
+    const user = await signUp(email, 'Gone User');
+    await http().delete('/api/v1/account/me').set('Cookie', user.cookie);
+
+    const res = await http()
+      .post('/api/v1/auth/sign-in/email')
+      .send({ email, password: 'Test-Pass-1234' });
+    // The session-create hook rejects before any cookie is minted.
+    expect(res.status, JSON.stringify(res.body)).toBe(403);
+    expect(res.headers['set-cookie'] ?? []).toHaveLength(0);
+    // And no session exists for the deleted user.
+    const sessions = await prisma.session.count({
+      where: { userId: user.user.id },
+    });
+    expect(sessions).toBe(0);
+  });
+
+  it('admin disable revokes the customer live session immediately', async () => {
+    const target = await signUp(`disablee-${stamp}@velora.test`, 'Disable Me');
+    const alive = await http().get('/api/v1/cart').set('Cookie', target.cookie);
+    expect(alive.status).toBe(200);
+
+    const res = await http()
+      .post(`/api/v1/admin/customers/${target.user.id}/disable`)
+      .set('Cookie', adminCookie)
+      .send({ disabled: true });
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+
+    const sessions = await prisma.session.count({
+      where: { userId: target.user.id },
+    });
+    expect(sessions).toBe(0);
+
+    const cart = await http().get('/api/v1/cart').set('Cookie', target.cookie);
+    expect(cart.status).toBe(401);
+
+    // Sign-in is blocked too while disabled.
+    const signin = await http()
+      .post('/api/v1/auth/sign-in/email')
+      .send({ email: target.user.email, password: 'Test-Pass-1234' });
+    expect(signin.status).toBe(403);
+  });
+
+  it('guard backstop: a surviving session of a disabled user still gets 401', async () => {
+    // Simulate a session row that somehow outlived revocation (e.g.
+    // the flag was flipped outside the API): flip `disabled` directly
+    // in the DB and deliberately leave the session row in place.
+    const target = await signUp(`backstop-${stamp}@velora.test`, 'Backstop');
+    await prisma.user.update({
+      where: { id: target.user.id },
+      data: { disabled: true },
+    });
+    const sessions = await prisma.session.count({
+      where: { userId: target.user.id },
+    });
+    expect(sessions).toBeGreaterThan(0); // session really is still there
+
+    const cart = await http().get('/api/v1/cart').set('Cookie', target.cookie);
+    expect(cart.status).toBe(401);
+    const orders = await http()
+      .get('/api/v1/orders')
+      .set('Cookie', target.cookie);
+    expect(orders.status).toBe(401);
+  });
+});
+
 describe('order tracking (public, email-gated)', () => {
   it('tracks with matching email, 404 with wrong email', async () => {
     const ok = await http().get(

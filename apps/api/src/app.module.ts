@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { AccountStateGuard } from './common/guards/account-state.guard.js';
 import { AppConfigModule } from './config/app-config.module.js';
 import { ThrottlerConfigModule } from './config/throttler-config.module.js';
 import { PrismaModule } from './infra/prisma/prisma.module.js';
@@ -40,6 +42,13 @@ import { AdminModule } from './modules/admin/admin.module.js';
     OrdersModule,
     CheckoutModule,
     AdminModule,
+  ],
+  providers: [
+    // Registered in the root module so it runs after the Better Auth
+    // module's global AuthGuard (which attaches `request.session`):
+    // rejects any authenticated request from a soft-deleted or
+    // disabled account with 401, on every route.
+    { provide: APP_GUARD, useClass: AccountStateGuard },
   ],
 })
 export class AppModule {}

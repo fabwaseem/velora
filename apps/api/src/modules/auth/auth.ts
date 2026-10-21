@@ -1,4 +1,4 @@
-import { betterAuth } from 'better-auth';
+import { APIError, betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 
 import type { PrismaClient } from '../../generated/prisma/client.js';
@@ -113,6 +113,26 @@ export function createAuth(prisma: PrismaClient, env: CreateAuthEnv = {}) {
       },
       session: {
         create: {
+          before: async (session: AuditSessionLike) => {
+            // Lockout: a soft-deleted or disabled account must never get
+            // a new session, whatever the sign-in method (email, social).
+            // This hook is the earliest point every session creation
+            // passes through — it runs after password verification on
+            // the email path, so it leaks nothing about account state
+            // to unauthenticated callers. Existing sessions are killed
+            // separately (revocation on delete/disable + the per-request
+            // AccountStateGuard backstop).
+            if (typeof session.userId !== 'string') return;
+            const user = await prisma.user.findUnique({
+              where: { id: session.userId },
+              select: { deletedAt: true, disabled: true },
+            });
+            if (!user || user.deletedAt || user.disabled) {
+              throw new APIError('FORBIDDEN', {
+                message: 'This account has been deactivated.',
+              });
+            }
+          },
           after: async (session: AuditSessionLike) => {
             try {
               await prisma.auditLog.create({

@@ -1420,9 +1420,19 @@ export class AdminService {
     assertCanSetDisabled(actor.id, id, input.disabled);
     const user = await this.prisma.user.findUnique({ where: { id } });
     if (!user) throw new NotFoundException('Customer not found.');
-    const updated = await this.prisma.user.update({
-      where: { id },
-      data: { disabled: input.disabled },
+    // Disabling locks the account out immediately: flip the flag and
+    // revoke every session in one transaction, so any live cookie the
+    // customer holds dies with the flag. Re-enabling touches nothing —
+    // the customer simply signs in again.
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const row = await tx.user.update({
+        where: { id },
+        data: { disabled: input.disabled },
+      });
+      if (input.disabled) {
+        await tx.session.deleteMany({ where: { userId: id } });
+      }
+      return row;
     });
     await this.audit(actor, 'admin.customer.disable', 'User', id, {
       disabled: input.disabled,
