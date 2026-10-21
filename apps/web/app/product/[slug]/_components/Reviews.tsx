@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { BadgeCheck, Star, ThumbsUp } from "lucide-react";
 import type { Product, Review } from "@/lib/data/types";
 import { formatDate } from "@/lib/format";
+import { markReviewHelpful } from "@/lib/services/catalog";
 import { RatingStars } from "@/components/product/RatingStars";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,10 +30,13 @@ function helpfulCount(review: Review): number {
   return typeof value === "number" ? value : 0;
 }
 
+type ReviewSort = "newest" | "highest" | "lowest" | "helpful";
+
 export function Reviews({ product, initialReviews }: ReviewsProps) {
   const [reviews, setReviews] = useState<Review[]>(initialReviews);
   const [helped, setHelped] = useState<Set<string>>(new Set());
   const [helpfulBoost, setHelpfulBoost] = useState<Record<string, number>>({});
+  const [sort, setSort] = useState<ReviewSort>("newest");
 
   const [name, setName] = useState("");
   const [rating, setRating] = useState(0);
@@ -61,11 +65,39 @@ export function Reviews({ product, initialReviews }: ReviewsProps) {
     });
   }, [reviews]);
 
+  const sortedReviews = useMemo(() => {
+    const list = [...reviews];
+    switch (sort) {
+      case "highest":
+        return list.sort((a, b) => b.rating - a.rating);
+      case "lowest":
+        return list.sort((a, b) => a.rating - b.rating);
+      case "helpful":
+        return list.sort(
+          (a, b) =>
+            helpfulCount(b) +
+            (helpfulBoost[reviewKey(b)] ?? 0) -
+            (helpfulCount(a) + (helpfulBoost[reviewKey(a)] ?? 0)),
+        );
+      case "newest":
+      default:
+        return list.sort((a, b) => b.date.localeCompare(a.date));
+    }
+  }, [reviews, sort, helpfulBoost]);
+
   function markHelpful(review: Review) {
     const key = reviewKey(review);
     if (helped.has(key)) return;
     setHelped((prev) => new Set(prev).add(key));
     setHelpfulBoost((prev) => ({ ...prev, [key]: (prev[key] ?? 0) + 1 }));
+    // Persist the vote for real reviews (API mode POSTs /reviews/:id/helpful;
+    // mock mode resolves silently). Locally composed reviews have no server
+    // id, so their count stays session-local.
+    if (!key.startsWith("local-")) {
+      void markReviewHelpful(key).catch(() => {
+        /* the optimistic count stays; a failed vote is not fatal */
+      });
+    }
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -142,10 +174,37 @@ export function Reviews({ product, initialReviews }: ReviewsProps) {
               </div>
             ))}
           </div>
+          {product.reviewCount > reviews.length ? (
+            <p className="mt-4 text-xs text-clay">
+              Breakdown from the {reviews.length} reviews shown below, of{" "}
+              {product.reviewCount} in total.
+            </p>
+          ) : null}
         </div>
 
         {/* List + form */}
         <div>
+          {reviews.length > 1 ? (
+            <div className="mb-2 flex items-center justify-end gap-2.5">
+              <label
+                htmlFor="review-sort"
+                className="text-xs font-medium tracking-wide text-clay uppercase"
+              >
+                Sort by
+              </label>
+              <select
+                id="review-sort"
+                value={sort}
+                onChange={(event) => setSort(event.target.value as ReviewSort)}
+                className="h-10 border border-ink/20 bg-cream px-2.5 text-sm font-medium text-ink focus-visible:ring-2 focus-visible:ring-bronze focus-visible:outline-none"
+              >
+                <option value="newest">Newest first</option>
+                <option value="highest">Highest rated</option>
+                <option value="lowest">Lowest rated</option>
+                <option value="helpful">Most helpful</option>
+              </select>
+            </div>
+          ) : null}
           {reviews.length === 0 ? (
             <div className="border border-dashed border-ink/15 bg-cream px-6 py-12 text-center">
               <h3 className="font-display text-xl text-ink">
@@ -158,7 +217,7 @@ export function Reviews({ product, initialReviews }: ReviewsProps) {
             </div>
           ) : (
             <ul className="divide-y divide-ink/10">
-              {reviews.map((review) => {
+              {sortedReviews.map((review) => {
                 const key = reviewKey(review);
                 const count = helpfulCount(review) + (helpfulBoost[key] ?? 0);
                 const hasHelped = helped.has(key);

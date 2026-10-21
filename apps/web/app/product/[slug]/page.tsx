@@ -8,8 +8,13 @@ import {
   fetchReviews,
 } from "@/lib/services/catalog";
 import { ProductCard } from "@/components/product/ProductCard";
+import { PairsWellWith } from "@/components/product/PairsWellWith";
 import { RecordRecentlyViewed } from "@/components/product/RecordRecentlyViewed";
 import { RecentlyViewedRail } from "@/components/product/RecentlyViewedRail";
+import {
+  fetchPaymentMethods,
+  fetchStoreSettings,
+} from "@/lib/services/storefront";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -22,6 +27,7 @@ import { Separator } from "@/components/ui/separator";
 import { Gallery } from "./_components/Gallery";
 import { BuyPanel } from "./_components/BuyPanel";
 import { Reviews } from "./_components/Reviews";
+import { StickyBar } from "./_components/StickyBar";
 
 type Params = Promise<{ slug: string }>;
 
@@ -54,12 +60,29 @@ export default async function ProductPage({ params }: { params: Params }) {
   const product = await fetchProductBySlug(slug);
   if (!product) notFound();
 
-  const [reviews, related, categories] = await Promise.all([
-    fetchReviews(slug),
-    fetchRelatedProducts(product, 4),
-    fetchCategories(),
-  ]);
+  const [reviews, related, categories, settings, apiPayMethods] =
+    await Promise.all([
+      fetchReviews(slug),
+      fetchRelatedProducts(product, 4),
+      fetchCategories(),
+      fetchStoreSettings(),
+      fetchPaymentMethods(),
+    ]);
   const category = categories.find((item) => item.slug === product.category);
+  // Real payment methods from the public checkout endpoint; when the API
+  // is unreachable (mock mode) fall back to the three methods checkout
+  // offers there.
+  const paymentMethods =
+    apiPayMethods.length > 0
+      ? apiPayMethods.map((method) => ({
+          kind: method.kind,
+          label: method.label,
+        }))
+      : [
+          { kind: "card", label: "Card" },
+          { kind: "bank", label: "Direct Bank Deposit" },
+          { kind: "cod", label: "Cash on Delivery" },
+        ];
 
   return (
     <div className="bg-ivory">
@@ -90,7 +113,19 @@ export default async function ProductPage({ params }: { params: Params }) {
 
         <div className="mt-8 grid gap-10 lg:grid-cols-2 lg:gap-14">
           <Gallery product={product} />
-          <BuyPanel product={product} categoryName={category?.name} />
+          <BuyPanel
+            product={product}
+            categoryName={category?.name}
+            paymentMethods={paymentMethods}
+            storeSettings={
+              settings
+                ? {
+                    freeShipThreshold: settings.freeShipThresholdCents / 100,
+                    returnsWindowDays: settings.returnsWindowDays,
+                  }
+                : null
+            }
+          />
         </div>
 
         <Separator className="my-16 bg-ink/10 sm:my-20" />
@@ -115,8 +150,15 @@ export default async function ProductPage({ params }: { params: Params }) {
           </section>
         ) : null}
 
+        <PairsWellWith
+          product={product}
+          excludeSlugs={related.map((item) => item.slug)}
+        />
+
         <RecordRecentlyViewed slug={product.slug} />
         <RecentlyViewedRail excludeSlug={product.slug} />
+
+        <StickyBar product={product} />
 
         <div className="pb-20 sm:pb-24" />
       </div>

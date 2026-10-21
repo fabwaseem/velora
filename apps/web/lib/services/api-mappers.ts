@@ -235,6 +235,13 @@ export function apiProductToWeb(dto: ApiProductListItem | ApiProductDetail): Pro
     product.compareAtPrice = cents(dto.compareAtPriceCents);
   }
   if (detail.fabric !== undefined) product.fabric = detail.fabric;
+  if (detail.variants !== undefined) {
+    product.variants = detail.variants.map((v) => ({
+      size: v.size,
+      colorName: v.colorName,
+      stock: v.stock,
+    }));
+  }
   return product;
 }
 

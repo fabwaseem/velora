@@ -2,7 +2,8 @@ export type CategorySlug = "women" | "men" | "accessories" | "footwear";
 export type BadgeKind = "new" | "bestseller" | "limited" | "back-in-stock";
 export interface ProductImage { src: string; alt: string }
 export interface ProductColor { name: string; hex: string }
-export interface Product { id: string; slug: string; name: string; brandLine: string; price: number; compareAtPrice?: number; colors: ProductColor[]; sizes: string[]; category: CategorySlug; collectionSlugs: string[]; rating: number; reviewCount: number; soldCount: number; badges: BadgeKind[]; inStock: boolean; isNew?: boolean; createdAt: string; description: string; details: string[]; fabric?: string; images: ProductImage[] }
+export interface ProductVariantStock { size: string; colorName: string; stock: number }
+export interface Product { id: string; slug: string; name: string; brandLine: string; price: number; compareAtPrice?: number; colors: ProductColor[]; sizes: string[]; category: CategorySlug; collectionSlugs: string[]; rating: number; reviewCount: number; soldCount: number; badges: BadgeKind[]; inStock: boolean; isNew?: boolean; createdAt: string; description: string; details: string[]; fabric?: string; images: ProductImage[]; /** Per-variant stock from the API product detail; absent in mock mode and on list payloads. */ variants?: ProductVariantStock[] }
 export interface Category { slug: CategorySlug; name: string; tagline: string; description: string; editorial: string; image: string }
 export interface Collection { slug: string; name: string; tagline: string; description: string; season: string; image: string }
 export interface Review { id: string; productSlug: string; author: string; rating: number; date: string; title: string; body: string; helpful: number; verified: boolean }
