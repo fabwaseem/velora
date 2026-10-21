@@ -179,7 +179,9 @@ export default function AdminCustomerDetailPage({
                 onValueChange={(v) => setRole(v ?? c.role)}
               >
                 <SelectTrigger className="h-10 flex-1 rounded-lg bg-white dark:bg-zinc-900">
-                  <SelectValue />
+                  <SelectValue>
+                    {effectiveRole === "ADMIN" ? "Admin" : "Customer"}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="CUSTOMER">Customer</SelectItem>
