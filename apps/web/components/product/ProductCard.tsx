@@ -4,7 +4,7 @@ import type { MouseEvent } from "react";
 
 import Image from "next/image";
 import Link from "next/link";
-import { Heart } from "lucide-react";
+import { Eye, Heart } from "lucide-react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 
@@ -26,6 +26,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
   const toggleWishlist = useStore((s) => s.toggleWishlist);
   const addToCart = useStore((s) => s.addToCart);
   const setCartOpen = useStore((s) => s.setCartOpen);
+  const setQuickViewSlug = useStore((s) => s.setQuickViewSlug);
 
   const wishlisted = wishlist.includes(product.slug);
   const discount =
@@ -42,6 +43,12 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
     } else {
       toast.success("Added to wishlist");
     }
+  };
+
+  const handleQuickView = (event: MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setQuickViewSlug(product.slug);
   };
 
   const handleAddToBag = (event: MouseEvent<HTMLButtonElement>) => {
@@ -134,6 +141,18 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
                 }
               />
             </motion.span>
+          </motion.button>
+
+          {/* Quick view — sits above the Add to Bag bar; always visible on
+              touch layouts, revealed on hover/focus on large screens. */}
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.85 }}
+            onClick={handleQuickView}
+            aria-label={`Quick view ${product.name}`}
+            className="absolute right-3 bottom-16 z-10 flex size-9 items-center justify-center rounded-full bg-cream/90 text-ink shadow-sm backdrop-blur transition-all duration-300 hover:bg-cream hover:text-bronze-deep focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
+          >
+            <Eye size={17} strokeWidth={1.8} />
           </motion.button>
 
           {/* Bottom overlay */}

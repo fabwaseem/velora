@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { X } from "lucide-react";
-import { PRICE_CEIL, type ShopFilters } from "@/lib/shop/filter";
+import { PRICE_CEIL, PRICE_FLOOR, type ShopFilters } from "@/lib/shop/filter";
 import { formatPrice } from "@/lib/format";
 import { FILTER_PARAMS } from "./FilterPanel";
 
@@ -18,6 +18,12 @@ interface Chip {
   param: string;
   value?: string;
   clearParam?: boolean;
+  /** Additional params removed together with `param` (e.g. legacy price). */
+  alsoClear?: string[];
+}
+
+function formatRating(value: number): string {
+  return Number.isInteger(value) ? `${value}.0` : String(value);
 }
 
 export function ActiveFilterChips({
@@ -65,11 +71,34 @@ export function ActiveFilterChips({
       value: size,
     });
   }
-  if (filters.maxPrice < PRICE_CEIL) {
+  for (const brand of filters.brands) {
+    chips.push({
+      key: `brand-${brand}`,
+      label: brand,
+      param: FILTER_PARAMS.brands,
+      value: brand,
+    });
+  }
+  if (filters.minPrice > PRICE_FLOOR || filters.maxPrice < PRICE_CEIL) {
+    const label =
+      filters.minPrice > PRICE_FLOOR && filters.maxPrice < PRICE_CEIL
+        ? `${formatPrice(filters.minPrice)} – ${formatPrice(filters.maxPrice)}`
+        : filters.maxPrice < PRICE_CEIL
+          ? `Under ${formatPrice(filters.maxPrice)}`
+          : `Over ${formatPrice(filters.minPrice)}`;
     chips.push({
       key: "price",
-      label: `Up to ${formatPrice(filters.maxPrice)}`,
+      label,
       param: FILTER_PARAMS.maxPrice,
+      clearParam: true,
+      alsoClear: [FILTER_PARAMS.minPrice, FILTER_PARAMS.legacyMaxPrice],
+    });
+  }
+  if (filters.minRating > 0) {
+    chips.push({
+      key: "rating",
+      label: `${formatRating(filters.minRating)} & up`,
+      param: FILTER_PARAMS.minRating,
       clearParam: true,
     });
   }
@@ -96,6 +125,7 @@ export function ActiveFilterChips({
     const params = new URLSearchParams(searchParams.toString());
     if (chip.clearParam || !chip.value) {
       params.delete(chip.param);
+      for (const extra of chip.alsoClear ?? []) params.delete(extra);
     } else {
       const current = (params.get(chip.param) ?? "")
         .split(",")

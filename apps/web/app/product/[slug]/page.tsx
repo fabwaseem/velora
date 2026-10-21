@@ -8,6 +8,8 @@ import {
   fetchReviews,
 } from "@/lib/services/catalog";
 import { ProductCard } from "@/components/product/ProductCard";
+import { RecordRecentlyViewed } from "@/components/product/RecordRecentlyViewed";
+import { RecentlyViewedRail } from "@/components/product/RecentlyViewedRail";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -20,7 +22,6 @@ import { Separator } from "@/components/ui/separator";
 import { Gallery } from "./_components/Gallery";
 import { BuyPanel } from "./_components/BuyPanel";
 import { Reviews } from "./_components/Reviews";
-import { RecentTracker } from "./_components/RecentTracker";
 
 type Params = Promise<{ slug: string }>;
 
@@ -114,7 +115,8 @@ export default async function ProductPage({ params }: { params: Params }) {
           </section>
         ) : null}
 
-        <RecentTracker slug={product.slug} />
+        <RecordRecentlyViewed slug={product.slug} />
+        <RecentlyViewedRail excludeSlug={product.slug} />
 
         <div className="pb-20 sm:pb-24" />
       </div>

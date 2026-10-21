@@ -45,9 +45,11 @@ export default async function ShopPage({
 
   const categoryCounts: Record<string, number> = {};
   const collectionCounts: Record<string, number> = {};
+  const brandCounts: Record<string, number> = {};
   for (const product of allProducts) {
     categoryCounts[product.category] =
       (categoryCounts[product.category] ?? 0) + 1;
+    brandCounts[product.brandLine] = (brandCounts[product.brandLine] ?? 0) + 1;
     for (const collectionSlug of product.collectionSlugs) {
       collectionCounts[collectionSlug] =
         (collectionCounts[collectionSlug] ?? 0) + 1;
@@ -71,7 +73,11 @@ export default async function ShopPage({
   const panel = (idPrefix: string) => (
     <FilterPanel
       filters={filters}
-      counts={{ categories: categoryCounts, collections: collectionCounts }}
+      counts={{
+        categories: categoryCounts,
+        collections: collectionCounts,
+        brands: brandCounts,
+      }}
       sizes={sizes}
       colors={Array.from(colourMap.values())}
       categoryLabels={labels}

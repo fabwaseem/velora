@@ -6,6 +6,7 @@ import { Footer } from "@/components/layout/Footer";
 import { StorefrontChrome } from "@/components/layout/StorefrontChrome";
 import { CartDrawer } from "@/components/layout/CartDrawer";
 import { SearchOverlay } from "@/components/layout/SearchOverlay";
+import { QuickView } from "@/components/product/QuickView";
 import { MobileMenu } from "@/components/layout/MobileMenu";
 import { ScrollToTop } from "@/components/layout/ScrollToTop";
 import { Toaster } from "@/components/ui/sonner";
@@ -91,6 +92,7 @@ export default async function RootLayout({
           <Footer settings={settings} />
           <CartDrawer />
           <SearchOverlay />
+          <QuickView />
           <MobileMenu />
           <ScrollToTop />
         </StorefrontChrome>
