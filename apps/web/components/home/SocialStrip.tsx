@@ -1,9 +1,10 @@
 import Image from "next/image";
+import { ArrowUpRight } from "lucide-react";
 import { SITE_IMAGES } from "@/lib/data/content";
 
 export function SocialStrip() {
   return (
-    <section className="bg-ivory py-20 sm:py-24">
+    <section className="lux-section bg-ivory">
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-10 text-center">
           <p className="kicker text-bronze-deep">@velora</p>
@@ -23,8 +24,13 @@ export function SocialStrip() {
                 alt={`VELORA worn by a customer — look ${i + 1}`}
                 fill
                 sizes="(min-width: 1024px) 17vw, 33vw"
-                className="object-cover transition duration-500 group-hover:scale-105 group-hover:opacity-85"
+                className="object-cover transition duration-[900ms] group-hover:scale-110"
               />
+              <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center bg-noir/55 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                <span className="flex size-11 items-center justify-center rounded-full bg-gold text-noir">
+                  <ArrowUpRight className="size-5" />
+                </span>
+              </span>
             </li>
           ))}
         </ul>

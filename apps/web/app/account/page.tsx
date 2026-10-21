@@ -57,7 +57,7 @@ export default function AccountOverviewPage() {
   return (
     <div>
       <p className="kicker text-bronze-deep">Your account</p>
-      <h1 className="mt-2 font-display text-4xl text-ink">
+      <h1 className="mt-3 font-display text-5xl font-medium tracking-tight text-ink">
         {greeting()}, {firstName}
       </h1>
       <p className="mt-2 text-clay">

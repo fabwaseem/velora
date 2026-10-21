@@ -3,6 +3,8 @@ import { ProductCard } from "@/components/product/ProductCard";
 import { PROMO_CODES } from "@/lib/data/content";
 import { fetchSaleProducts } from "@/lib/services/catalog";
 import { CopyCodeButton } from "./_components/CopyCodeButton";
+import { PageHero } from "@/components/layout/PageHero";
+import { SITE_IMAGES } from "@/lib/data/content";
 
 export const metadata: Metadata = {
   title: "The Atelier Event — Sale",
@@ -15,18 +17,26 @@ export default async function SalePage() {
 
   return (
     <div>
-      <section className="bg-ink text-ivory">
-        <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-          <p className="kicker text-bronze-soft">Limited time</p>
-          <h1 className="mt-4 font-display text-5xl sm:text-6xl">
-            The Atelier Event
-          </h1>
-          <p className="mt-4 max-w-xl text-lg text-ivory/75">
-            Up to 40% off icons and end-of-season pieces. When they are gone,
-            they return to the archive — we do not restock the event.
-          </p>
-        </div>
-      </section>
+      <PageHero
+        kicker="Limited time — The Atelier Event"
+        title={
+          <>
+            Up to <span className="text-gold-grad italic">40% off</span> icons
+          </>
+        }
+        image={SITE_IMAGES.promoBand}
+        watermark="Event"
+        description="Icons and end-of-season pieces from the permanent collection. When they are gone, they return to the archive — we do not restock the event."
+        meta={
+          <>
+            <span>{products.length} pieces in the event</span>
+            <span aria-hidden="true" className="text-gold">◆</span>
+            <span>Codes stack at the bag</span>
+            <span aria-hidden="true" className="text-gold">◆</span>
+            <span>60-day returns, as always</span>
+          </>
+        }
+      />
 
       <section className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <h2 className="font-display text-2xl text-ink">Event codes</h2>
@@ -37,10 +47,10 @@ export default async function SalePage() {
           {PROMO_CODES.map((promo) => (
             <article
               key={promo.code}
-              className="flex flex-col justify-between bg-ink p-6 text-ivory"
+              className="flex flex-col justify-between border border-gold/25 bg-noir p-6 text-ivory shadow-[0_20px_45px_-24px_rgba(12,10,7,0.5)]"
             >
               <div>
-                <p className="font-display text-3xl tracking-wide">{promo.code}</p>
+                <p className="text-gold-grad font-display text-3xl tracking-wide">{promo.code}</p>
                 <p className="mt-2 text-sm text-ivory/75">{promo.description}</p>
                 {promo.percentOff ? (
                   <p className="mt-3 text-sm font-semibold text-bronze-soft">

@@ -69,7 +69,11 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
         className="group block"
         aria-label={product.name}
       >
-        <div className="relative aspect-[3/4] overflow-hidden bg-linen">
+        <div className="relative aspect-[3/4] overflow-hidden border border-ink/10 bg-linen shadow-[0_16px_40px_-24px_rgba(12,10,7,0.35)] transition-shadow duration-500 group-hover:shadow-[0_32px_60px_-24px_rgba(12,10,7,0.45)]">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-3 z-10 border border-ivory/0 transition-all duration-500 group-hover:border-ivory/50"
+          />
           {product.images[0] ? (
             <Image
               src={product.images[0].src}
@@ -78,7 +82,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
               priority={priority}
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
               className={cn(
-                "object-cover transition-transform duration-700 ease-out group-hover:scale-105",
+                "object-cover transition-transform duration-[1100ms] ease-out group-hover:scale-110",
                 !product.inStock && "opacity-80 saturate-[0.65]",
               )}
             />
@@ -90,7 +94,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
               fill
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
               className={cn(
-                "object-cover opacity-0 transition-all duration-700 ease-out group-hover:scale-105 group-hover:opacity-100",
+                "object-cover opacity-0 transition-all duration-[1100ms] ease-out group-hover:scale-110 group-hover:opacity-100",
                 !product.inStock && "saturate-[0.65]",
               )}
             />
@@ -117,7 +121,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
                 : `Add ${product.name} to wishlist`
             }
             aria-pressed={wishlisted}
-            className="absolute top-3 right-3 z-10 flex size-9 items-center justify-center rounded-full bg-cream/90 shadow-sm backdrop-blur transition-colors hover:bg-cream"
+            className="absolute top-3 right-3 z-20 flex size-10 items-center justify-center rounded-full bg-cream/90 shadow-md backdrop-blur transition-colors hover:bg-gold hover:text-noir"
           >
             <motion.span
               key={String(wishlisted)}
@@ -142,34 +146,36 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
               type="button"
               onClick={handleAddToBag}
               aria-label={`Add ${product.name} to bag`}
-              className="absolute inset-x-0 bottom-0 z-10 w-full translate-y-full bg-ink/90 py-3 text-center text-xs font-semibold tracking-[0.2em] text-ivory uppercase backdrop-blur transition-all duration-300 group-hover:translate-y-0 hover:bg-bronze-deep focus-visible:translate-y-0"
+              className="bg-gold-grad absolute inset-x-3 bottom-3 z-20 w-[calc(100%-1.5rem)] translate-y-3 rounded-full py-3 text-center text-[11px] font-bold tracking-[0.24em] text-noir uppercase opacity-0 shadow-xl shadow-noir/25 transition-all duration-400 group-hover:translate-y-0 group-hover:opacity-100 hover:brightness-105 focus-visible:translate-y-0 focus-visible:opacity-100"
             >
               Add to Bag
             </button>
           ) : (
-            <span className="absolute inset-x-0 bottom-0 z-10 bg-ink/70 py-3 text-center text-xs font-semibold tracking-[0.2em] text-ivory uppercase backdrop-blur">
+            <span className="absolute inset-x-3 bottom-3 z-20 rounded-full bg-noir/80 py-3 text-center text-[11px] font-bold tracking-[0.24em] text-ivory uppercase backdrop-blur">
               Sold Out
             </span>
           )}
         </div>
 
-        <div className="space-y-1.5 pt-4">
-          <p className="kicker text-clay">{product.brandLine}</p>
-          <h3 className="font-display text-lg leading-snug text-ink decoration-bronze underline-offset-4 group-hover:underline">
+        <div className="space-y-1.5 pt-5 text-center">
+          <p className="kicker text-[10px] text-bronze-deep">{product.brandLine}</p>
+          <h3 className="font-display text-xl leading-snug text-ink decoration-gold decoration-2 underline-offset-4 group-hover:underline">
             {product.name}
           </h3>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-center gap-2">
             <RatingStars rating={product.rating} size={13} />
             <span className="text-xs text-clay">({product.reviewCount})</span>
           </div>
-          <Price
-            price={product.price}
-            compareAtPrice={product.compareAtPrice}
-            size="sm"
-          />
+          <div className="flex justify-center">
+            <Price
+              price={product.price}
+              compareAtPrice={product.compareAtPrice}
+              size="sm"
+            />
+          </div>
           {product.colors.length > 0 ? (
             <div
-              className="flex items-center gap-1.5 pt-1"
+              className="flex items-center justify-center gap-1.5 pt-1.5"
               aria-label={`Available in ${product.colors.map((c) => c.name).join(", ")}`}
             >
               {product.colors.map((color) => (
@@ -177,7 +183,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
                   key={color.name}
                   title={color.name}
                   aria-hidden="true"
-                  className="size-3 rounded-full border border-ink/20"
+                  className="size-3.5 rounded-full border border-ink/20 ring-2 ring-ivory ring-offset-1 ring-offset-transparent"
                   style={{ backgroundColor: color.hex }}
                 />
               ))}

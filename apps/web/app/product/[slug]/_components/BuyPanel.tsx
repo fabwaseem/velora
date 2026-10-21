@@ -108,7 +108,7 @@ export function BuyPanel({ product, categoryName }: BuyPanelProps) {
         {product.brandLine}
         {categoryName ? ` · ${categoryName}` : ""}
       </p>
-      <h1 className="mt-3 font-display text-4xl leading-[1.05] font-medium tracking-tight text-ink sm:text-5xl">
+      <h1 className="mt-3 font-display text-5xl leading-[1.02] font-medium tracking-tight text-ink sm:text-6xl">
         {product.name}
       </h1>
 
@@ -295,7 +295,7 @@ export function BuyPanel({ product, categoryName }: BuyPanelProps) {
           type="button"
           onClick={handleAddToBag}
           disabled={!inStock}
-          className="h-12 flex-1 rounded-none bg-ink px-6 text-sm font-semibold text-ivory hover:bg-ink-2 disabled:opacity-50"
+          className="bg-gold-grad h-13 flex-1 rounded-none px-6 text-xs font-bold tracking-[0.22em] text-noir uppercase shadow-[0_16px_35px_-12px_rgba(169,124,80,0.7)] hover:brightness-105 disabled:opacity-50"
         >
           <ShoppingBag className="size-4" aria-hidden="true" />
           {inStock ? "Add to Bag" : "Sold Out"}
@@ -325,7 +325,7 @@ export function BuyPanel({ product, categoryName }: BuyPanelProps) {
         variant="outline"
         onClick={handleBuyNow}
         disabled={!inStock}
-        className="mt-3 h-12 w-full rounded-none border-ink px-6 text-sm font-semibold text-ink hover:bg-linen disabled:opacity-50"
+        className="mt-3 h-12 w-full rounded-none border-ink bg-ink px-6 text-xs font-bold tracking-[0.22em] text-ivory uppercase hover:bg-noir disabled:opacity-50"
       >
         Buy Now
       </Button>

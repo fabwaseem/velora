@@ -23,9 +23,9 @@ const VALUES = [
 
 export function BrandStory() {
   return (
-    <section className="bg-cream py-20 sm:py-28">
+    <section className="lux-section bg-cream">
       <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:px-8">
-        <div className="relative aspect-[4/5] w-full overflow-hidden bg-linen sm:aspect-[5/4] lg:aspect-[4/5]">
+        <div className="relative aspect-[4/5] w-full overflow-hidden bg-linen shadow-[0_45px_90px_-35px_rgba(12,10,7,0.45)] sm:aspect-[5/4] lg:aspect-[4/5]">
           <Image
             src={SITE_IMAGES.brandStory}
             alt="Inside the VELORA atelier, garments being finished by hand"
@@ -56,10 +56,22 @@ export function BrandStory() {
             atelier before it earns a place in the collection. If it does not
             improve with age, it does not leave the house.
           </p>
+          <dl className="mt-9 grid grid-cols-3 gap-4 border-y border-ink/10 py-6">
+            {[
+              ["100%", "Natural fibres"],
+              ["60-day", "Free returns"],
+              ["For life", "Free repairs"],
+            ].map(([value, label]) => (
+              <div key={label}>
+                <dd className="font-display text-2xl text-ink">{value}</dd>
+                <dt className="mt-1 text-[10px] font-semibold tracking-[0.22em] text-clay uppercase">{label}</dt>
+              </div>
+            ))}
+          </dl>
           <ul className="mt-9 space-y-6">
             {VALUES.map((value) => (
               <li key={value.title} className="flex gap-4">
-                <span className="flex size-11 shrink-0 items-center justify-center border border-ink/10 bg-ivory text-bronze-deep">
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-full border border-bronze/40 bg-ivory text-bronze-deep shadow-sm">
                   <value.icon className="size-5" aria-hidden="true" />
                 </span>
                 <span>

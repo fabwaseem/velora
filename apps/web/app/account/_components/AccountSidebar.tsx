@@ -63,7 +63,7 @@ export function AccountSidebar() {
   }
 
   return (
-    <div className="h-fit border border-ink/10 bg-cream p-5 lg:sticky lg:top-24">
+    <div className="h-fit border border-gold/30 bg-cream p-5 shadow-[0_20px_45px_-28px_rgba(12,10,7,0.45)] lg:sticky lg:top-24">
       <div className="flex items-center gap-3">
         <Avatar size="lg" className="size-12">
           <AvatarFallback className="bg-bronze font-display text-base text-ivory">
@@ -92,7 +92,7 @@ export function AccountSidebar() {
               className={cn(
                 "flex items-center gap-3 px-3 py-2.5 text-sm font-medium transition-colors",
                 active
-                  ? "bg-ink text-ivory"
+                  ? "bg-noir text-ivory shadow-[inset_3px_0_0_0_#c9a25e]"
                   : "text-clay hover:bg-parchment hover:text-ink",
               )}
             >

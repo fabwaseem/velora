@@ -59,14 +59,39 @@
     --color-clay: #6f6353;
     --color-ink: #16130e;
     --color-ink-2: #221d15;
+    --color-noir: #0c0a07;
     --color-bronze: #a97c50;
     --color-bronze-deep: #86603a;
     --color-bronze-soft: #d9be96;
+    --color-gold: #c9a25e;
+    --color-gold-deep: #a37f3c;
+    --color-champagne: #e9d7ab;
     --color-oxblood: #7a2e22;
 
     --animate-marquee: marquee 38s linear infinite;
+    --animate-marquee-slow: marquee 55s linear infinite;
     --animate-fade-in: fade-in 0.5s ease both;
     --animate-rise: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+    --animate-kenburns: kenburns 22s ease-in-out infinite alternate;
+    --animate-float-y: float-y 2.4s ease-in-out infinite;
+
+    @keyframes kenburns {
+        from {
+            transform: scale(1) translateY(0);
+        }
+        to {
+            transform: scale(1.14) translateY(-1.5%);
+        }
+    }
+    @keyframes float-y {
+        0%,
+        100% {
+            transform: translateY(0);
+        }
+        50% {
+            transform: translateY(7px);
+        }
+    }
 
     @keyframes marquee {
         from {
@@ -120,7 +145,7 @@
     --chart-3: #d9be96;
     --chart-4: #221d15;
     --chart-5: #a79b8a;
-    --radius: 0.5rem;
+    --radius: 0.25rem;
     --sidebar: #faf6f0;
     --sidebar-foreground: #16130e;
     --sidebar-primary: #16130e;
@@ -178,8 +203,21 @@
         scroll-behavior: smooth;
     }
     ::selection {
+        background: #c9a25e;
+        color: #0c0a07;
+    }
+    ::-webkit-scrollbar {
+        width: 10px;
+    }
+    ::-webkit-scrollbar-track {
+        background: #f2ebdf;
+    }
+    ::-webkit-scrollbar-thumb {
         background: #a97c50;
-        color: #faf6f0;
+        border: 2px solid #f2ebdf;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+        background: #86603a;
     }
     @media (prefers-reduced-motion: reduce) {
         html {
@@ -199,6 +237,45 @@
     /* Editorial kicker: letter-spaced uppercase label used across sections */
     .kicker {
         @apply text-[11px] font-semibold tracking-[0.28em] uppercase;
+    }
+    /* Gold gradient text — headlines and accents across the premium theme */
+    .text-gold-grad {
+        @apply bg-clip-text text-transparent;
+        background-image: linear-gradient(
+            100deg,
+            #a37f3c 0%,
+            #e9d7ab 38%,
+            #c9a25e 62%,
+            #8a6a34 100%
+        );
+    }
+    /* Gold gradient surface — primary CTAs */
+    .bg-gold-grad {
+        background-image: linear-gradient(
+            100deg,
+            #b78e46 0%,
+            #d9bc7a 45%,
+            #c9a25e 70%,
+            #a37f3c 100%
+        );
+    }
+    /* Outlined watermark type used behind section headers */
+    .text-outline {
+        color: transparent;
+        -webkit-text-stroke: 1px rgb(22 19 14 / 0.13);
+    }
+    .text-outline-ivory {
+        color: transparent;
+        -webkit-text-stroke: 1px rgb(250 246 240 / 0.14);
+    }
+    /* Double hairline frame used on campaign imagery */
+    .lux-frame {
+        @apply pointer-events-none absolute inset-3 border border-ivory/25 sm:inset-4;
+        box-shadow: inset 0 0 0 6px rgb(12 10 7 / 0.18);
+    }
+    /* Standard luxury section rhythm */
+    .lux-section {
+        @apply py-24 sm:py-32;
     }
     /* Fine hairline rule */
     .hairline {

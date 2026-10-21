@@ -60,7 +60,7 @@ export function CartDrawer() {
             <Link
               href="/shop"
               onClick={() => setCartOpen(false)}
-              className="mt-3 bg-ink px-8 py-3.5 text-xs font-semibold tracking-[0.2em] text-ivory uppercase transition-colors hover:bg-bronze-deep"
+              className="bg-gold-grad mt-3 px-8 py-3.5 text-xs font-bold tracking-[0.2em] text-noir uppercase transition hover:brightness-105"
             >
               Start shopping
             </Link>
@@ -198,7 +198,7 @@ export function CartDrawer() {
               <Link
                 href="/checkout"
                 onClick={() => setCartOpen(false)}
-                className="mt-4 block bg-ink py-3.5 text-center text-xs font-semibold tracking-[0.2em] text-ivory uppercase transition-colors hover:bg-bronze-deep"
+                className="bg-gold-grad mt-4 block py-3.5 text-center text-xs font-bold tracking-[0.2em] text-noir uppercase transition hover:brightness-105"
               >
                 Checkout
               </Link>

@@ -16,7 +16,7 @@ export async function CategoryTiles() {
   }
 
   return (
-    <section className="bg-ivory py-20 sm:py-28">
+    <section className="lux-section bg-ivory">
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
           index="01"
@@ -28,7 +28,7 @@ export async function CategoryTiles() {
             <Link
               key={category.slug}
               href={`/category/${category.slug}`}
-              className="group relative block overflow-hidden bg-linen focus-visible:ring-2 focus-visible:ring-bronze focus-visible:outline-none"
+              className="group relative block overflow-hidden bg-linen shadow-[0_18px_45px_-24px_rgba(12,10,7,0.4)] transition-shadow duration-500 hover:shadow-[0_35px_70px_-25px_rgba(12,10,7,0.5)] focus-visible:ring-2 focus-visible:ring-bronze focus-visible:outline-none"
               aria-label={`${category.name} — ${counts.get(category.slug) ?? 0} pieces`}
             >
               <div className="relative aspect-[3/4] w-full overflow-hidden">
@@ -37,23 +37,23 @@ export async function CategoryTiles() {
                   alt={category.name}
                   fill
                   sizes="(min-width: 1024px) 25vw, 50vw"
-                  className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  className="object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-110"
                 />
                 <div
                   aria-hidden="true"
-                  className="absolute inset-x-0 bottom-0 h-2/5 bg-black/45 [mask-image:linear-gradient(to_top,black,transparent)]"
+                  className="absolute inset-0 bg-gradient-to-t from-noir/90 via-noir/20 to-transparent"
                 />
                 <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-4 sm:p-5">
                   <div>
-                    <h3 className="font-display text-xl text-ivory sm:text-2xl">
+                    <h3 className="font-display text-2xl text-ivory sm:text-3xl">
                       {category.name}
                     </h3>
-                    <p className="mt-1 text-xs font-medium tracking-[0.18em] text-ivory/80 uppercase">
+                    <p className="mt-1 text-xs font-bold tracking-[0.22em] text-champagne uppercase">
                       {counts.get(category.slug) ?? 0} pieces
                     </p>
                   </div>
                   <ArrowUpRight
-                    className="size-5 shrink-0 text-ivory transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    className="size-10 shrink-0 border border-ivory/40 p-2.5 text-ivory transition-all duration-300 group-hover:border-gold group-hover:bg-gold group-hover:text-noir"
                     aria-hidden="true"
                   />
                 </div>

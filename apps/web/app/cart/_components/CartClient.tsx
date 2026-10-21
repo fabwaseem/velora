@@ -121,7 +121,7 @@ export function CartClient() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <p className="kicker text-bronze-deep">Your bag</p>
-      <h1 className="mt-2 font-display text-4xl text-ink">
+      <h1 className="mt-3 font-display text-5xl font-medium tracking-tight text-ink sm:text-6xl">
         {cart.length} {cart.length === 1 ? "piece" : "pieces"}, considered
       </h1>
 
@@ -206,15 +206,16 @@ export function CartClient() {
           </Link>
         </div>
 
-        <aside className="h-fit border border-ink/10 bg-cream p-6">
-          <h2 className="font-display text-xl text-ink">Order summary</h2>
+        <aside className="h-fit border border-gold/30 bg-noir p-7 text-ivory shadow-[0_30px_60px_-25px_rgba(12,10,7,0.55)]">
+          <h2 className="font-display text-2xl text-ivory">Order summary</h2>
+          <div aria-hidden="true" className="mt-3 h-px bg-gradient-to-r from-gold/80 to-transparent" />
 
           <div className="mt-5">
             {promo ? (
-              <div className="flex items-center justify-between border border-bronze/40 bg-bronze-soft/25 px-3 py-2.5">
-                <span className="inline-flex items-center gap-2 text-sm font-semibold text-ink">
-                  <Tag className="size-4 text-bronze-deep" /> {promo.code}
-                  <span className="font-normal text-clay">
+              <div className="flex items-center justify-between border border-gold/40 bg-gold/10 px-3 py-2.5">
+                <span className="inline-flex items-center gap-2 text-sm font-semibold text-ivory">
+                  <Tag className="size-4 text-gold" /> {promo.code}
+                  <span className="font-normal text-ivory/60">
                     −{formatPrice(totals.discount)}
                   </span>
                 </span>
@@ -222,7 +223,7 @@ export function CartClient() {
                   type="button"
                   aria-label="Remove promo code"
                   onClick={() => setPromo(null)}
-                  className="text-clay transition-colors hover:text-oxblood"
+                  className="text-ivory/60 transition-colors hover:text-champagne"
                 >
                   <X className="size-4" />
                 </button>
@@ -246,15 +247,15 @@ export function CartClient() {
                   <Button
                     type="button"
                     onClick={applyPromo}
-                    className="h-10 rounded-none bg-ink text-ivory hover:bg-ink-2"
+                    className="bg-gold-grad h-10 rounded-none font-bold text-noir hover:brightness-105"
                   >
                     Apply
                   </Button>
                 </div>
                 {promoError && (
-                  <p className="mt-2 text-xs text-oxblood">{promoError}</p>
+                  <p className="mt-2 text-xs text-champagne">{promoError}</p>
                 )}
-                <p className="mt-2 text-xs text-clay">
+                <p className="mt-2 text-xs text-ivory/60">
                   Have a code from the Atelier Event? Apply it here and the
                   discount shows straight away.
                 </p>
@@ -264,44 +265,44 @@ export function CartClient() {
 
           <dl className="mt-6 space-y-3 text-sm">
             <div className="flex justify-between">
-              <dt className="text-clay">Subtotal</dt>
-              <dd className="font-semibold text-ink">{formatPrice(subtotal)}</dd>
+              <dt className="text-ivory/60">Subtotal</dt>
+              <dd className="font-semibold text-ivory">{formatPrice(subtotal)}</dd>
             </div>
             {totals.discount > 0 && (
               <div className="flex justify-between">
-                <dt className="text-clay">Discount</dt>
-                <dd className="font-semibold text-bronze-deep">
+                <dt className="text-ivory/60">Discount</dt>
+                <dd className="font-semibold text-gold">
                   −{formatPrice(totals.discount)}
                 </dd>
               </div>
             )}
             <div className="flex justify-between">
-              <dt className="text-clay">Shipping</dt>
-              <dd className="font-semibold text-ink">
+              <dt className="text-ivory/60">Shipping</dt>
+              <dd className="font-semibold text-ivory">
                 {totals.shipping === 0 ? "Free" : formatPrice(totals.shipping)}
               </dd>
             </div>
             {totals.shipping > 0 && (
               <div>
-                <div className="h-1.5 w-full bg-parchment">
+                <div className="h-1.5 w-full bg-ivory/10">
                   <div
                     className="h-full bg-bronze transition-all"
                     style={{ width: `${progress}%` }}
                   />
                 </div>
-                <p className="mt-2 text-xs text-clay">
+                <p className="mt-2 text-xs text-ivory/60">
                   You are {formatPrice(remainingForFree)} away from free
                   shipping (orders over {formatPrice(FREE_SHIPPING_THRESHOLD)}).
                 </p>
               </div>
             )}
             <div className="flex justify-between">
-              <dt className="text-clay">Estimated tax (8%)</dt>
-              <dd className="font-semibold text-ink">{formatPrice(totals.tax)}</dd>
+              <dt className="text-ivory/60">Estimated tax (8%)</dt>
+              <dd className="font-semibold text-ivory">{formatPrice(totals.tax)}</dd>
             </div>
-            <div className="flex justify-between border-t border-ink/10 pt-3 text-base">
-              <dt className="font-semibold text-ink">Total</dt>
-              <dd className="font-display text-xl text-ink">
+            <div className="flex justify-between border-t border-ivory/15 pt-3 text-base">
+              <dt className="font-semibold text-ivory">Total</dt>
+              <dd className="font-display text-xl text-ivory">
                 {formatPrice(totals.total)}
               </dd>
             </div>
@@ -309,18 +310,18 @@ export function CartClient() {
 
           <Link
             href="/checkout"
-            className="mt-6 flex h-12 w-full items-center justify-center gap-2 bg-ink text-sm font-semibold tracking-wide text-ivory uppercase transition-colors hover:bg-ink-2"
+            className="bg-gold-grad mt-6 flex h-12 w-full items-center justify-center gap-2 text-xs font-bold tracking-[0.22em] text-noir uppercase transition hover:brightness-105"
           >
             Proceed to checkout <ArrowRight className="size-4" />
           </Link>
 
-          <div className="mt-5 space-y-2 text-xs text-clay">
+          <div className="mt-5 space-y-2 text-xs text-ivory/60">
             <p className="flex items-center gap-2">
-              <ShieldCheck className="size-4 text-bronze-deep" /> Secure checkout
+              <ShieldCheck className="size-4 text-gold" /> Secure checkout
               — your details stay private.
             </p>
             <p className="flex items-center gap-2">
-              <RotateCcw className="size-4 text-bronze-deep" /> 60-day returns,
+              <RotateCcw className="size-4 text-gold" /> 60-day returns,
               no questions asked.
             </p>
           </div>

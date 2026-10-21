@@ -19,7 +19,7 @@ export default function FaqPage() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
       <p className="kicker text-bronze-deep">Help centre</p>
-      <h1 className="mt-2 font-display text-4xl text-ink sm:text-5xl">
+      <h1 className="mt-3 font-display text-5xl font-medium tracking-tight text-ink sm:text-6xl">
         Questions, answered plainly
       </h1>
       <p className="mt-3 max-w-xl text-clay">

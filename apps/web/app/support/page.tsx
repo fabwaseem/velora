@@ -41,7 +41,7 @@ export default function SupportPage() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
       <p className="kicker text-bronze-deep">Support</p>
-      <h1 className="mt-2 font-display text-4xl text-ink sm:text-5xl">
+      <h1 className="mt-3 font-display text-5xl font-medium tracking-tight text-ink sm:text-6xl">
         How can we help?
       </h1>
       <p className="mt-3 flex max-w-xl items-start gap-2 text-clay">

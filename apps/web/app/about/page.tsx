@@ -74,12 +74,12 @@ export default function AboutPage() {
             fill
             priority
             sizes="100vw"
-            className="object-cover opacity-45"
+            className="animate-kenburns object-cover opacity-45"
           />
         </div>
         <div className="relative mx-auto w-full max-w-7xl px-4 py-24 sm:px-6 lg:px-8 lg:py-32">
           <p className="kicker text-bronze-soft">Our story</p>
-          <h1 className="mt-4 max-w-2xl font-display text-5xl leading-tight sm:text-6xl">
+          <h1 className="mt-4 max-w-2xl font-display text-6xl leading-[1.02] sm:text-7xl">
             Considered, not seasonal.
           </h1>
           <p className="mt-5 max-w-xl text-lg text-ivory/80">

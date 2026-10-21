@@ -130,9 +130,9 @@ export default async function CategoryPage({
           fill
           priority
           sizes="100vw"
-          className="object-cover opacity-70"
+          className="animate-kenburns object-cover opacity-70"
         />
-        <div aria-hidden="true" className="absolute inset-0 bg-black/40" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-noir/90 via-noir/35 to-noir/20" /><div aria-hidden="true" className="lux-frame z-10" />
         <div className="relative mx-auto w-full max-w-7xl px-4 pt-28 pb-12 sm:px-6 lg:px-8">
           <Breadcrumb aria-label="Breadcrumb" className="text-ivory/75">
             <BreadcrumbList className="text-ivory/75">
@@ -152,7 +152,7 @@ export default async function CategoryPage({
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
-          <h1 className="mt-5 font-display text-6xl font-medium tracking-tight text-ivory sm:text-7xl">
+          <h1 className="mt-5 font-display text-6xl font-medium tracking-tight text-ivory sm:text-8xl">
             {category.name}
           </h1>
           <p className="mt-3 font-display text-xl text-bronze-soft italic sm:text-2xl">

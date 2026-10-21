@@ -14,6 +14,7 @@ import { SortSelect } from "@/components/shop/SortSelect";
 import { ActiveFilterChips } from "@/components/shop/ActiveFilterChips";
 import { MobileFilterSheet } from "@/components/shop/MobileFilterSheet";
 import { Button } from "@/components/ui/button";
+import { PageHero } from "@/components/layout/PageHero";
 
 export const metadata: Metadata = {
   title: "Shop All",
@@ -82,23 +83,23 @@ export default async function ShopPage({
 
   return (
     <div className="bg-ivory">
-      <header className="border-b border-ink/10 bg-parchment">
-        <div className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
-          <p className="kicker text-bronze-deep">The Catalogue</p>
-          <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
-            <h1 className="font-display text-5xl font-medium tracking-tight text-ink sm:text-6xl">
-              Shop All
-            </h1>
-            <p className="text-sm text-clay" role="status">
+      <PageHero
+        kicker="The Catalogue"
+        title="Shop All"
+        watermark="Atelier"
+        description="Every piece in the house — cut from natural fibres, finished by hand, and made to be kept."
+        meta={
+          <>
+            <span role="status">
               {results.length} {results.length === 1 ? "piece" : "pieces"}
-            </p>
-          </div>
-          <p className="mt-4 max-w-xl leading-relaxed text-clay">
-            Every piece in the house — cut from natural fibres, finished by
-            hand, and made to be kept.
-          </p>
-        </div>
-      </header>
+            </span>
+            <span aria-hidden="true" className="text-gold">◆</span>
+            <span>Free shipping over $250</span>
+            <span aria-hidden="true" className="text-gold">◆</span>
+            <span>60-day returns</span>
+          </>
+        }
+      />
 
       <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-[260px_1fr]">

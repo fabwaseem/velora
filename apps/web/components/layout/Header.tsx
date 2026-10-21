@@ -52,7 +52,7 @@ function MegaMenu({ category }: { category: MegaCategory }) {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 8 }}
       transition={{ duration: 0.22, ease: "easeOut" }}
-      className="absolute inset-x-0 top-full hidden border-y border-ink/10 bg-cream shadow-xl lg:block"
+      className="absolute inset-x-0 top-full hidden border-y border-t-2 border-y-ink/10 border-t-gold/70 bg-cream shadow-2xl lg:block"
     >
       <div className="mx-auto grid max-w-[1440px] grid-cols-[1fr_1fr_2fr] gap-10 px-6 py-10 lg:px-10">
         <nav aria-label={`${label} categories`}>
@@ -157,7 +157,7 @@ export function Header() {
       }}
     >
       {/* Announcement marquee */}
-      <div className="overflow-hidden bg-ink py-2 text-ivory">
+      <div className="overflow-hidden bg-noir py-2 text-champagne">
         <div className="flex w-max animate-marquee hover:[animation-play-state:paused]">
           {[0, 1].map((copy) => (
             <div key={copy} className="flex items-center" aria-hidden={copy === 1}>
@@ -166,7 +166,7 @@ export function Header() {
                   key={`${copy}-${announcement}`}
                   className="flex items-center gap-3 px-6 text-[11px] font-semibold tracking-[0.22em] whitespace-nowrap uppercase"
                 >
-                  <span className="text-bronze" aria-hidden="true">
+                  <span className="text-gold" aria-hidden="true">
                     ◆
                   </span>
                   {announcement}
@@ -182,10 +182,11 @@ export function Header() {
         className={cn(
           "relative transition-all duration-300",
           scrolled
-            ? "border-b border-ink/10 bg-ivory/90 shadow-[0_8px_30px_rgba(22,19,14,0.06)] backdrop-blur-md"
-            : "border-b border-transparent bg-ivory/0",
+            ? "border-b border-ink/10 bg-ivory/92 shadow-[0_10px_40px_rgba(12,10,7,0.10)] backdrop-blur-xl"
+            : "border-b border-ink/8 bg-ivory/85 backdrop-blur-md",
         )}
       >
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent" />
         <div className="mx-auto flex max-w-[1440px] items-center gap-4 px-4 py-4 sm:px-6 lg:px-10">
           {/* Left: mobile trigger + desktop nav */}
           <div className="flex flex-1 items-center gap-6">
@@ -286,9 +287,14 @@ export function Header() {
           <Link
             href="/"
             aria-label="VELORA home"
-            className="font-display text-2xl font-semibold tracking-[0.35em] text-ink"
+            className="group flex flex-col items-center text-ink"
           >
-            VELORA
+            <span className="font-display text-[26px] leading-none font-semibold tracking-[0.38em] transition-colors group-hover:text-bronze-deep">
+              VELORA
+            </span>
+            <span aria-hidden="true" className="mt-1.5 hidden text-[8px] font-bold tracking-[0.55em] text-bronze-deep uppercase sm:block">
+              Atelier · Paris
+            </span>
           </Link>
 
           {/* Right icons */}

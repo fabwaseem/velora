@@ -87,7 +87,7 @@ export function WishlistClient() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="kicker text-bronze-deep">Wishlist</p>
-          <h1 className="mt-2 font-display text-4xl text-ink">
+          <h1 className="mt-3 font-display text-5xl font-medium tracking-tight text-ink">
             Saved for later ({products.length})
           </h1>
         </div>

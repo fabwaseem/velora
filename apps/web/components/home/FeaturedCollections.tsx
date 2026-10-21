@@ -28,11 +28,11 @@ function CollectionCard({
           alt={collection.name}
           fill
           sizes={large ? "(min-width: 1024px) 58vw, 100vw" : "(min-width: 1024px) 42vw, 100vw"}
-          className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+          className="object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-110"
         />
-        <div aria-hidden="true" className="absolute inset-0 bg-black/35" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-noir/90 via-noir/25 to-transparent" /><div aria-hidden="true" className="absolute inset-4 border border-ivory/20" />
         <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8">
-          <p className="kicker text-bronze-soft">{collection.season}</p>
+          <p className="kicker inline-flex border border-gold/50 bg-noir/40 px-3 py-1.5 text-champagne backdrop-blur-sm">{collection.season}</p>
           <h3
             className={`mt-2 font-display text-ivory ${
               large ? "text-4xl sm:text-5xl" : "text-3xl"
@@ -43,7 +43,7 @@ function CollectionCard({
           <p className="mt-2 max-w-md text-sm leading-relaxed text-ivory/85">
             {collection.tagline}
           </p>
-          <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-ivory">
+          <span className="mt-5 inline-flex h-10 items-center gap-2 bg-ivory px-5 text-[11px] font-bold tracking-[0.22em] text-ink uppercase transition-colors duration-300 group-hover:bg-gold group-hover:text-noir">
             Explore
             <ArrowRight
               className="size-4 transition-transform group-hover:translate-x-1"
@@ -63,7 +63,7 @@ export async function FeaturedCollections() {
   const rest = collections.slice(1);
 
   return (
-    <section className="bg-cream py-20 sm:py-28">
+    <section className="lux-section bg-cream">
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
           index="02"

@@ -103,7 +103,7 @@ export default async function ProductPage({ params }: { params: Params }) {
               <p className="kicker text-clay">
                 <span className="text-bronze">Complete the Wardrobe</span>
               </p>
-              <h2 className="mt-3 font-display text-3xl font-medium tracking-tight text-ink sm:text-4xl">
+              <h2 className="mt-3 font-display text-4xl font-medium tracking-tight text-ink sm:text-5xl">
                 You may also consider
               </h2>
             </div>

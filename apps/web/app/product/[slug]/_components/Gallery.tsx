@@ -52,7 +52,7 @@ export function Gallery({ product }: GalleryProps) {
         </div>
       ) : null}
 
-      <div className="group relative flex-1 overflow-hidden bg-linen">
+      <div className="group relative flex-1 overflow-hidden border border-ink/10 bg-linen shadow-[0_35px_70px_-30px_rgba(12,10,7,0.4)]">
         <div className="relative aspect-[3/4] w-full overflow-hidden">
           {current ? (
             <Image
@@ -62,7 +62,7 @@ export function Gallery({ product }: GalleryProps) {
               fill
               priority
               sizes="(min-width: 1024px) 50vw, 100vw"
-              className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+              className="object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-108"
             />
           ) : null}
         </div>
@@ -81,7 +81,7 @@ export function Gallery({ product }: GalleryProps) {
         {images.length > 1 ? (
           <p
             aria-hidden="true"
-            className="absolute right-4 bottom-4 bg-ink/70 px-2.5 py-1 text-xs font-medium text-ivory"
+            className="absolute right-4 bottom-4 border border-ivory/25 bg-noir/75 px-2.5 py-1 text-xs font-semibold tracking-[0.18em] text-ivory backdrop-blur-sm"
           >
             {active + 1} / {images.length}
           </p>

@@ -3,8 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { ArrowRight, Star } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowRight, ArrowUpRight, ChevronDown, Star } from "lucide-react";
 import { SITE_IMAGES } from "@/lib/data/content";
 import { formatPrice } from "@/lib/format";
 import type { Product } from "@/lib/data/types";
@@ -14,154 +13,252 @@ export interface HeroProps {
 }
 
 const rise = {
-  initial: { opacity: 0, y: 24 },
+  initial: { opacity: 0, y: 28 },
   animate: { opacity: 1, y: 0 },
 };
 
+const MARQUEE_ITEMS = [
+  "Hand finished in the atelier",
+  "Natural fibres, traced to source",
+  "Complimentary shipping over $250",
+  "60-day returns, always",
+  "Repairs for life",
+  "Secure checkout",
+];
+
+const STATS: { value: string; label: string; star?: boolean }[] = [
+  { value: "32", label: "Considered pieces" },
+  { value: "4.9", label: "Average rating", star: true },
+  { value: "60-day", label: "Free returns" },
+  { value: "Life", label: "Repair promise" },
+];
+
 export function Hero({ featured }: HeroProps) {
   return (
-    <section className="relative overflow-hidden bg-ivory">
-      <div className="mx-auto grid w-full max-w-7xl grid-cols-1 px-4 sm:px-6 lg:min-h-[92dvh] lg:grid-cols-12 lg:px-8">
-        {/* Copy */}
-        <div className="flex flex-col justify-center py-14 sm:py-20 lg:col-span-5 lg:py-24 lg:pr-12">
-          <motion.p
-            {...rise}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-            className="kicker text-bronze-deep"
-          >
-            Autumn–Winter 2026 · The Atelier Collection
-          </motion.p>
-          <motion.h1
-            {...rise}
-            transition={{ duration: 0.6, delay: 0.08, ease: "easeOut" }}
-            className="mt-6 font-display text-5xl leading-[1.02] font-medium tracking-tight text-ink sm:text-6xl xl:text-7xl"
-          >
-            Modern <em className="text-bronze italic">heirlooms</em>, made to
-            be lived in.
-          </motion.h1>
-          <motion.p
-            {...rise}
-            transition={{ duration: 0.6, delay: 0.16, ease: "easeOut" }}
-            className="mt-6 max-w-md text-base leading-relaxed text-clay sm:text-lg"
-          >
-            Considered clothing in natural fibres — cut with intention,
-            finished by hand, and made to be worn for decades, not seasons.
-          </motion.p>
+    <section className="bg-ivory">
+      <div className="px-3 pt-3 sm:px-5 sm:pt-5">
+        {/* Campaign panel */}
+        <div className="relative isolate flex min-h-[88dvh] overflow-hidden bg-noir text-ivory">
+          {/* Backdrop */}
           <motion.div
-            {...rise}
-            transition={{ duration: 0.6, delay: 0.24, ease: "easeOut" }}
-            className="mt-9 flex flex-wrap items-center gap-3"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 1.2, ease: "easeOut" }}
+            className="absolute inset-0 -z-10"
           >
-            <Button
-              render={<Link href="/category/women" />}
-              className="h-12 rounded-none bg-ink px-7 text-sm font-semibold text-ivory hover:bg-ink-2"
-            >
-              Shop Women
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </Button>
-            <Button
-              render={<Link href="/collections/autumn-edit" />}
-              variant="outline"
-              className="h-12 rounded-none border-ink/25 bg-transparent px-7 text-sm font-semibold text-ink hover:bg-linen"
-            >
-              Explore Collections
-            </Button>
-          </motion.div>
-
-          <motion.dl
-            {...rise}
-            transition={{ duration: 0.6, delay: 0.34, ease: "easeOut" }}
-            className="mt-14 grid grid-cols-3 gap-6 border-t border-ink/10 pt-7"
-          >
-            <div>
-              <dt className="sr-only">Pieces in the collection</dt>
-              <dd className="font-display text-2xl text-ink">32</dd>
-              <dd className="mt-1 text-xs tracking-wide text-clay uppercase">
-                Considered pieces
-              </dd>
+            <div className="absolute inset-0 overflow-hidden">
+              <Image
+                src={SITE_IMAGES.hero}
+                alt="Model wearing the VELORA Autumn–Winter atelier collection"
+                fill
+                priority
+                sizes="100vw"
+                className="animate-kenburns object-cover"
+              />
             </div>
-            <div>
-              <dt className="sr-only">Average rating</dt>
-              <dd className="flex items-center gap-1.5 font-display text-2xl text-ink">
-                4.9
-                <Star
-                  className="size-4 fill-bronze text-bronze"
-                  aria-hidden="true"
-                />
-              </dd>
-              <dd className="mt-1 text-xs tracking-wide text-clay uppercase">
-                Average rating
-              </dd>
-            </div>
-            <div>
-              <dt className="sr-only">Returns window</dt>
-              <dd className="font-display text-2xl text-ink">60-Day</dd>
-              <dd className="mt-1 text-xs tracking-wide text-clay uppercase">
-                Returns
-              </dd>
-            </div>
-          </motion.dl>
-        </div>
-
-        {/* Imagery */}
-        <div className="relative lg:col-span-7 lg:h-full">
-          <motion.div
-            initial={{ opacity: 0, scale: 1.04 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 1.1, ease: "easeOut" }}
-            className="relative aspect-[4/5] w-full overflow-hidden sm:aspect-[16/11] lg:absolute lg:inset-0 lg:aspect-auto lg:h-full"
-          >
-            <Image
-              src={SITE_IMAGES.hero}
-              alt="Model wearing the VELORA Autumn–Winter atelier collection"
-              fill
-              priority
-              sizes="(min-width: 1024px) 58vw, 100vw"
-              className="object-cover"
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-r from-noir/90 via-noir/45 to-noir/10"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-noir/85 via-transparent to-noir/30"
             />
           </motion.div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 28 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.45, ease: "easeOut" }}
-            className="relative z-10 mx-4 -mt-16 mb-10 w-40 sm:w-52 lg:absolute lg:-bottom-2 lg:left-10 lg:mx-0 lg:mt-0 lg:mb-0 lg:w-60"
-          >
-            <div className="relative aspect-[3/4] overflow-hidden border-4 border-cream shadow-xl shadow-ink/10">
-              <Image
-                src={SITE_IMAGES.heroSecondary}
-                alt="Detail of a VELORA tailored garment"
-                fill
-                sizes="240px"
-                className="object-cover"
-              />
-            </div>
-          </motion.div>
+          {/* Double hairline frame */}
+          <div aria-hidden="true" className="lux-frame z-10" />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-5 z-10 hidden border border-ivory/10 sm:block"
+          />
 
+          {/* Vertical house mark */}
+          <p
+            aria-hidden="true"
+            className="absolute top-1/2 right-7 z-10 hidden -translate-y-1/2 rotate-180 text-[10px] font-semibold tracking-[0.5em] text-ivory/50 uppercase [writing-mode:vertical-rl] xl:block"
+          >
+            Velora Atelier — Est. MMXIX
+          </p>
+
+          {/* Content */}
+          <div className="relative z-20 mx-auto flex w-full max-w-[1400px] flex-col justify-end px-6 pt-44 pb-10 sm:px-10 sm:pb-12 lg:px-14">
+            <motion.div
+              {...rise}
+              transition={{ duration: 0.7, ease: "easeOut" }}
+              className="flex flex-wrap items-center gap-2.5"
+            >
+              <span className="inline-flex items-center gap-2 border border-gold/60 bg-noir/40 px-3.5 py-1.5 text-[10px] font-bold tracking-[0.3em] text-champagne uppercase backdrop-blur-sm">
+                <span aria-hidden="true" className="text-gold">
+                  ◆
+                </span>
+                Autumn–Winter 2026
+              </span>
+              <span className="inline-flex items-center px-3.5 py-1.5 text-[10px] font-bold tracking-[0.3em] text-ivory/85 uppercase">
+                The Atelier Collection
+              </span>
+            </motion.div>
+
+            <motion.h1
+              {...rise}
+              transition={{ duration: 0.7, delay: 0.1, ease: "easeOut" }}
+              className="mt-7 font-display text-[17vw] leading-[0.92] font-medium tracking-tight sm:text-8xl lg:text-9xl xl:text-[10rem]"
+            >
+              Wear the
+              <span className="text-gold-grad block italic">
+                extraordinary.
+              </span>
+            </motion.h1>
+
+            <motion.p
+              {...rise}
+              transition={{ duration: 0.7, delay: 0.2, ease: "easeOut" }}
+              className="mt-6 max-w-xl text-base leading-relaxed text-ivory/85 sm:text-lg"
+            >
+              Modern heirlooms in natural fibres — cut with intention,
+              finished by hand, and made to be worn for decades, not seasons.
+              This is clothing as it was always meant to be.
+            </motion.p>
+
+            <motion.div
+              {...rise}
+              transition={{ duration: 0.7, delay: 0.3, ease: "easeOut" }}
+              className="mt-9 flex flex-wrap items-center gap-3.5"
+            >
+              <Link
+                href="/shop"
+                className="bg-gold-grad group inline-flex h-13 items-center gap-2.5 px-8 text-xs font-bold tracking-[0.22em] text-noir uppercase shadow-[0_18px_40px_-12px_rgba(201,162,94,0.65)] transition-transform duration-300 hover:-translate-y-0.5"
+              >
+                Shop the collection
+                <ArrowRight
+                  className="size-4 transition-transform group-hover:translate-x-1"
+                  aria-hidden="true"
+                />
+              </Link>
+              <Link
+                href="/category/women"
+                className="inline-flex h-13 items-center gap-2.5 border border-ivory/40 px-8 text-xs font-bold tracking-[0.22em] text-ivory uppercase backdrop-blur-sm transition-colors duration-300 hover:border-ivory hover:bg-ivory hover:text-noir"
+              >
+                Shop women
+              </Link>
+              <Link
+                href="/collections/autumn-edit"
+                className="group inline-flex items-center gap-1.5 px-2 text-xs font-bold tracking-[0.22em] text-champagne uppercase"
+              >
+                The Autumn Edit
+                <ArrowUpRight
+                  className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  aria-hidden="true"
+                />
+              </Link>
+            </motion.div>
+
+            {/* Stats bar */}
+            <motion.dl
+              {...rise}
+              transition={{ duration: 0.7, delay: 0.45, ease: "easeOut" }}
+              className="mt-14 grid grid-cols-2 gap-x-6 gap-y-6 border-t border-ivory/20 pt-7 lg:grid-cols-4"
+            >
+              {STATS.map((stat) => (
+                <div key={stat.label}>
+                  <dd className="flex items-center gap-2 font-display text-3xl text-ivory">
+                    {stat.value}
+                    {stat.star ? (
+                      <Star
+                        className="size-5 fill-gold text-gold"
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                  </dd>
+                  <dt className="mt-1.5 text-[10px] font-semibold tracking-[0.26em] text-ivory/60 uppercase">
+                    {stat.label}
+                  </dt>
+                </div>
+              ))}
+            </motion.dl>
+          </div>
+
+          {/* Featured product — glass card */}
           {featured ? (
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.6, ease: "easeOut" }}
-              className="absolute right-4 bottom-24 z-10 hidden sm:block lg:right-8 lg:bottom-10"
+              transition={{ duration: 0.8, delay: 0.65, ease: "easeOut" }}
+              className="absolute right-10 bottom-44 z-20 hidden xl:block"
             >
               <Link
                 href={`/product/${featured.slug}`}
-                className="group block bg-cream/95 p-4 shadow-lg shadow-ink/10 backdrop-blur transition-colors hover:bg-cream"
+                className="group flex w-80 items-center gap-4 border border-ivory/20 bg-noir/55 p-3.5 shadow-2xl shadow-noir/50 backdrop-blur-md transition-colors hover:border-gold/60"
                 aria-label={`Bestseller: ${featured.name}, ${formatPrice(featured.price)}`}
               >
-                <p className="kicker text-bronze-deep">Bestseller</p>
-                <p className="mt-1.5 font-display text-base text-ink group-hover:underline group-hover:underline-offset-4">
-                  {featured.name}
-                </p>
-                <p className="mt-0.5 text-sm font-semibold text-clay">
-                  {formatPrice(featured.price)}
-                </p>
+                {featured.images[0] ? (
+                  <span className="relative block h-24 w-19 shrink-0 overflow-hidden">
+                    <Image
+                      src={featured.images[0].src}
+                      alt=""
+                      fill
+                      sizes="76px"
+                      className="object-cover transition-transform duration-700 group-hover:scale-110"
+                    />
+                  </span>
+                ) : null}
+                <span className="min-w-0">
+                  <span className="kicker block text-[9px] text-gold">
+                    Bestseller Nº 01
+                  </span>
+                  <span className="mt-1 block truncate font-display text-lg text-ivory">
+                    {featured.name}
+                  </span>
+                  <span className="mt-0.5 flex items-center gap-2 text-sm font-semibold text-champagne">
+                    {formatPrice(featured.price)}
+                    <ArrowRight
+                      className="size-3.5 transition-transform group-hover:translate-x-1"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </span>
               </Link>
             </motion.div>
           ) : null}
+
+          {/* Scroll cue */}
+          <div
+            aria-hidden="true"
+            className="absolute bottom-5 left-1/2 z-20 hidden -translate-x-1/2 md:block"
+          >
+            <span className="animate-float-y flex size-10 items-center justify-center rounded-full border border-ivory/30 text-ivory/70">
+              <ChevronDown className="size-4" />
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* House promises marquee */}
+      <div className="mt-3 overflow-hidden bg-noir py-3.5 text-champagne sm:mt-5">
+        <div className="animate-marquee-slow flex w-max hover:[animation-play-state:paused]">
+          {[0, 1].map((copy) => (
+            <div
+              key={copy}
+              className="flex items-center"
+              aria-hidden={copy === 1}
+            >
+              {MARQUEE_ITEMS.map((item) => (
+                <span
+                  key={`${copy}-${item}`}
+                  className="flex items-center gap-3 px-7 text-[11px] font-bold tracking-[0.3em] whitespace-nowrap uppercase"
+                >
+                  <span aria-hidden="true" className="text-gold">
+                    ◆
+                  </span>
+                  {item}
+                </span>
+              ))}
+            </div>
+          ))}
         </div>
       </div>
     </section>
   );
 }
+
+export default Hero;

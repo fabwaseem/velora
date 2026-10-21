@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SearchX } from "lucide-react";
@@ -7,6 +6,7 @@ import { fetchCollection, fetchCollections } from "@/lib/services/catalog";
 import type { Product } from "@/lib/data/types";
 import { ProductCard } from "@/components/product/ProductCard";
 import { Button } from "@/components/ui/button";
+import { PageHero } from "@/components/layout/PageHero";
 
 type Params = Promise<{ slug: string }>;
 
@@ -57,36 +57,24 @@ export default async function CollectionPage({ params }: { params: Params }) {
 
   return (
     <div className="bg-ivory">
-      <header className="mx-auto w-full max-w-7xl px-4 pt-16 sm:px-6 sm:pt-20 lg:px-8">
-        <p className="kicker text-bronze-deep">{collection.season}</p>
-        <h1 className="mt-4 font-display text-5xl font-medium tracking-tight text-ink sm:text-7xl">
-          {collection.name}
-        </h1>
-        <p className="mt-5 font-display text-2xl leading-snug text-clay italic sm:text-3xl">
-          {collection.tagline}
-        </p>
-        {collection.description ? (
-          <p className="mt-5 max-w-2xl leading-relaxed text-clay">
-            {collection.description}
-          </p>
-        ) : null}
-        <p className="mt-6 text-sm font-medium tracking-wide text-clay uppercase">
-          {products.length} {products.length === 1 ? "piece" : "pieces"}
-        </p>
-      </header>
-
-      <div className="mx-auto w-full max-w-7xl px-4 pt-10 sm:px-6 lg:px-8">
-        <div className="relative aspect-[16/8] w-full overflow-hidden bg-linen sm:aspect-[21/9]">
-          <Image
-            src={collection.image}
-            alt={collection.name}
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover"
-          />
-        </div>
-      </div>
+      <PageHero
+        kicker={collection.season}
+        title={collection.name}
+        image={collection.image}
+        watermark="Collection"
+        description={collection.description ?? collection.tagline}
+        meta={
+          <>
+            <span>
+              {products.length} {products.length === 1 ? "piece" : "pieces"}
+            </span>
+            <span aria-hidden="true" className="text-gold">◆</span>
+            <span className="font-display normal-case italic tracking-normal text-champagne/90">
+              {collection.tagline}
+            </span>
+          </>
+        }
+      />
 
       <div className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
         {products.length === 0 ? (

@@ -281,7 +281,7 @@ export function CheckoutClient() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <p className="kicker text-bronze-deep">Checkout</p>
-      <h1 className="mt-2 font-display text-4xl text-ink">Almost yours</h1>
+      <h1 className="mt-3 font-display text-5xl font-medium tracking-tight text-ink sm:text-6xl">Almost <em className="text-gold-grad italic">yours</em></h1>
 
       <ol className="mt-8 flex flex-wrap items-center gap-x-2 gap-y-3">
         {STEP_LABELS.map((label, i) => (
@@ -289,7 +289,7 @@ export function CheckoutClient() {
             <span
               className={
                 i < step
-                  ? "flex size-8 items-center justify-center rounded-full bg-bronze text-ivory"
+                  ? "flex size-8 items-center justify-center rounded-full bg-gold text-noir"
                   : i === step
                     ? "flex size-8 items-center justify-center rounded-full bg-ink text-ivory"
                     : "flex size-8 items-center justify-center rounded-full border border-ink/15 text-clay"
@@ -720,14 +720,14 @@ export function CheckoutClient() {
           )}
         </div>
 
-        <aside className="h-fit border border-ink/10 bg-cream p-6">
-          <h2 className="font-display text-xl text-ink">
+        <aside className="h-fit border border-gold/30 bg-noir p-7 text-ivory shadow-[0_30px_60px_-25px_rgba(12,10,7,0.55)]">
+          <h2 className="font-display text-2xl text-ivory">
             Your bag ({cart.length})
           </h2>
           <ul className="mt-4 space-y-3">
             {cart.map((line) => (
               <li key={line.key} className="flex items-center gap-3">
-                <span className="relative block h-14 w-11 shrink-0 overflow-hidden bg-parchment">
+                <span className="relative block h-14 w-11 shrink-0 overflow-hidden bg-ivory/10">
                   <Image
                     src={line.image}
                     alt={line.name}
@@ -737,8 +737,8 @@ export function CheckoutClient() {
                   />
                 </span>
                 <span className="flex-1 text-sm">
-                  <span className="block font-semibold text-ink">{line.name}</span>
-                  <span className="block text-xs text-clay">
+                  <span className="block font-semibold text-ivory">{line.name}</span>
+                  <span className="block text-xs text-ivory/60">
                     {line.size} · {line.color} · ×{line.qty}
                   </span>
                 </span>
@@ -748,23 +748,23 @@ export function CheckoutClient() {
               </li>
             ))}
           </ul>
-          <dl className="mt-5 space-y-2.5 border-t border-ink/10 pt-4 text-sm">
+          <dl className="mt-5 space-y-2.5 border-t border-ivory/15 pt-4 text-sm">
             <div className="flex justify-between">
-              <dt className="text-clay">Subtotal</dt>
+              <dt className="text-ivory/60">Subtotal</dt>
               <dd className="font-semibold">{formatPrice(subtotal)}</dd>
             </div>
             {baseTotals.discount > 0 && (
               <div className="flex justify-between">
-                <dt className="text-clay">
+                <dt className="text-ivory/60">
                   Discount{promo ? ` (${promo.code})` : ""}
                 </dt>
-                <dd className="font-semibold text-bronze-deep">
+                <dd className="font-semibold text-gold">
                   −{formatPrice(baseTotals.discount)}
                 </dd>
               </div>
             )}
             <div className="flex justify-between">
-              <dt className="text-clay">
+              <dt className="text-ivory/60">
                 Shipping ({method === "express" ? "Express" : "Standard"})
               </dt>
               <dd className="font-semibold">
@@ -772,10 +772,10 @@ export function CheckoutClient() {
               </dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-clay">Estimated tax (8%)</dt>
+              <dt className="text-ivory/60">Estimated tax (8%)</dt>
               <dd className="font-semibold">{formatPrice(baseTotals.tax)}</dd>
             </div>
-            <div className="flex justify-between border-t border-ink/10 pt-3 text-base">
+            <div className="flex justify-between border-t border-ivory/15 pt-3 text-base">
               <dt className="font-semibold">Total</dt>
               <dd className="font-display text-xl">{formatPrice(total)}</dd>
             </div>

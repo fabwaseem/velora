@@ -31,10 +31,10 @@ export function TrustBadges() {
           {BADGES.map((badge) => (
             <li
               key={badge.title}
-              className="flex items-start gap-4 px-2 py-8 sm:px-6"
+              className="group flex items-start gap-4 px-2 py-9 transition-colors sm:px-6 hover:bg-cream"
             >
               <badge.icon
-                className="mt-0.5 size-6 shrink-0 text-bronze-deep"
+                className="mt-0.5 size-11 shrink-0 rounded-full border border-bronze/40 bg-cream p-2.5 text-bronze-deep transition-colors duration-300 group-hover:border-gold group-hover:bg-gold group-hover:text-noir"
                 aria-hidden="true"
               />
               <span>

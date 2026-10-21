@@ -142,11 +142,11 @@ export function Footer() {
   };
 
   return (
-    <footer className="overflow-hidden bg-ink text-ivory">
+    <footer className="relative overflow-hidden bg-noir text-ivory">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
         <p
           aria-hidden="true"
-          className="pt-8 font-display text-[13vw] leading-[0.85] font-semibold tracking-[0.12em] whitespace-nowrap text-ivory/10 select-none"
+          className="bg-gradient-to-b from-ivory/22 via-ivory/10 to-ivory/0 bg-clip-text pt-8 font-display text-[13vw] leading-[0.85] font-semibold tracking-[0.12em] whitespace-nowrap text-transparent select-none"
         >
           VELORA
         </p>
@@ -167,7 +167,7 @@ export function Footer() {
                   key={label}
                   href={href}
                   aria-label={`VELORA on ${label}`}
-                  className="flex size-10 items-center justify-center border border-ivory/20 text-ivory/80 transition-colors hover:border-ivory hover:bg-ivory hover:text-ink"
+                  className="flex size-10 items-center justify-center rounded-full border border-ivory/20 text-ivory/80 transition-colors hover:border-gold hover:bg-gold hover:text-noir"
                 >
                   <Icon size={17} strokeWidth={1.8} />
                 </a>
@@ -216,7 +216,7 @@ export function Footer() {
                   />
                   <Button
                     type="submit"
-                    className="h-11 shrink-0 rounded-none bg-ivory px-5 text-xs font-bold tracking-[0.18em] text-ink uppercase hover:bg-bronze hover:text-ivory"
+                    className="bg-gold-grad h-11 shrink-0 rounded-none px-5 text-xs font-bold tracking-[0.18em] text-noir uppercase hover:opacity-90"
                   >
                     Join
                   </Button>
@@ -233,7 +233,7 @@ export function Footer() {
       </div>
 
       {/* Bottom bar */}
-      <div className="border-t border-ivory/15">
+      <div className="border-t border-gold/25">
         <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-4 px-4 py-6 text-xs text-ivory/60 md:flex-row md:items-center sm:px-6 lg:px-10">
           <p>© 2026 VELORA Atelier. All rights reserved.</p>
           <div className="flex flex-wrap items-center gap-1.5" aria-label="Accepted payments">

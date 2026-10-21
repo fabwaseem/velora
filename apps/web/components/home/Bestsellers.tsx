@@ -6,7 +6,7 @@ export async function Bestsellers() {
   const products = await fetchBestsellers(8);
 
   return (
-    <section className="bg-ivory py-20 sm:py-28">
+    <section className="lux-section bg-parchment/70">
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
           index="03"
@@ -15,7 +15,7 @@ export async function Bestsellers() {
           href="/shop"
           linkLabel="View all"
         />
-        <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-5 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-14 sm:gap-x-5 lg:grid-cols-4">
           {products.map((product, i) => (
             <ProductCard key={product.slug} product={product} priority={i < 4} />
           ))}
