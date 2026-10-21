@@ -92,14 +92,6 @@ export function MobileMenu() {
             ))}
           </ul>
 
-          <Link
-            href="/sale"
-            onClick={close}
-            className="mt-3 block py-2 font-display text-2xl font-semibold text-oxblood"
-          >
-            Sale
-          </Link>
-
           <div className="hairline my-5" />
 
           <ul className="space-y-1">
