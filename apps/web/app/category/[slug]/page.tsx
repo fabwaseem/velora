@@ -87,7 +87,9 @@ export default async function CategoryPage({
       : null;
 
   const collectionCounts: Record<string, number> = {};
+  const brandCounts: Record<string, number> = {};
   for (const product of categoryProducts) {
+    brandCounts[product.brandLine] = (brandCounts[product.brandLine] ?? 0) + 1;
     for (const collectionSlug of product.collectionSlugs) {
       collectionCounts[collectionSlug] =
         (collectionCounts[collectionSlug] ?? 0) + 1;
@@ -110,7 +112,7 @@ export default async function CategoryPage({
   const panel = (idPrefix: string) => (
     <FilterPanel
       filters={filters}
-      counts={{ categories: {}, collections: collectionCounts }}
+      counts={{ categories: {}, collections: collectionCounts, brands: brandCounts }}
       lockCategory
       sizes={sizes}
       colors={Array.from(colourMap.values())}

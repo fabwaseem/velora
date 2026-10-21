@@ -8,13 +8,17 @@ export interface ShopFilters {
   collections: string[];
   colors: string[];
   sizes: string[];
+  brands: string[];
+  minPrice: number;
   maxPrice: number;
+  minRating: number;
   inStockOnly: boolean;
   onSaleOnly: boolean;
   sort: SortKey;
 }
 
 export const PRICE_CEIL = 1000;
+export const PRICE_FLOOR = 0;
 
 export const DEFAULT_FILTERS: ShopFilters = {
   q: "",
@@ -22,7 +26,10 @@ export const DEFAULT_FILTERS: ShopFilters = {
   collections: [],
   colors: [],
   sizes: [],
+  brands: [],
+  minPrice: PRICE_FLOOR,
   maxPrice: PRICE_CEIL,
+  minRating: 0,
   inStockOnly: false,
   onSaleOnly: false,
   sort: "featured",
@@ -42,7 +49,9 @@ export function applyFilters(products: Product[], f: ShopFilters): Product[] {
     if (f.collections.length > 0 && !p.collectionSlugs.some((s) => f.collections.includes(s))) return false;
     if (f.colors.length > 0 && !p.colors.some((c) => f.colors.includes(c.name))) return false;
     if (f.sizes.length > 0 && !p.sizes.some((s) => f.sizes.includes(s))) return false;
-    if (p.price > f.maxPrice) return false;
+    if (f.brands.length > 0 && !f.brands.includes(p.brandLine)) return false;
+    if (p.price < f.minPrice || p.price > f.maxPrice) return false;
+    if (f.minRating > 0 && p.rating < f.minRating) return false;
     if (f.inStockOnly && !p.inStock) return false;
     if (f.onSaleOnly && !(p.compareAtPrice !== undefined && p.compareAtPrice > p.price)) return false;
     return true;
@@ -102,11 +111,31 @@ export function parseFilters(
   if (sp.col !== undefined) filters.collections = list(sp, "col");
   if (sp.color !== undefined) filters.colors = list(sp, "color");
   if (sp.size !== undefined) filters.sizes = list(sp, "size");
+  if (sp.brand !== undefined) filters.brands = list(sp, "brand");
 
+  // Legacy `price` still sets the ceiling; the newer `max` wins when both
+  // are present, and `min` sets the floor.
   const price = first(sp, "price");
   if (price !== undefined) {
     const n = Number.parseFloat(price);
     if (!Number.isNaN(n)) filters.maxPrice = Math.min(PRICE_CEIL, Math.max(0, n));
+  }
+  const max = first(sp, "max");
+  if (max !== undefined) {
+    const n = Number.parseFloat(max);
+    if (!Number.isNaN(n)) filters.maxPrice = Math.min(PRICE_CEIL, Math.max(0, n));
+  }
+  const min = first(sp, "min");
+  if (min !== undefined) {
+    const n = Number.parseFloat(min);
+    if (!Number.isNaN(n)) filters.minPrice = Math.min(PRICE_CEIL, Math.max(0, n));
+  }
+  if (filters.minPrice > filters.maxPrice) filters.minPrice = filters.maxPrice;
+
+  const rating = first(sp, "rating");
+  if (rating !== undefined) {
+    const n = Number.parseFloat(rating);
+    if (!Number.isNaN(n)) filters.minRating = Math.min(5, Math.max(0, n));
   }
 
   if (sp.stock !== undefined) filters.inStockOnly = first(sp, "stock") === "1";

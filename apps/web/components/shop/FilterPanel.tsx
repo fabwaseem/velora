@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { RotateCcw } from "lucide-react";
+import { RotateCcw, Star } from "lucide-react";
 import {
   Accordion,
   AccordionContent,
@@ -14,7 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
-import { PRICE_CEIL, type ShopFilters } from "@/lib/shop/filter";
+import { PRICE_CEIL, PRICE_FLOOR, type ShopFilters } from "@/lib/shop/filter";
 import { formatPrice } from "@/lib/format";
 
 export interface FilterColour {
@@ -27,6 +27,7 @@ export interface FilterPanelProps {
   counts: {
     categories: Record<string, number>;
     collections: Record<string, number>;
+    brands: Record<string, number>;
   };
   lockCategory?: boolean;
   sizes?: string[];
@@ -49,11 +50,22 @@ export const FILTER_PARAMS = {
   collections: "col",
   colors: "color",
   sizes: "size",
-  maxPrice: "price",
+  brands: "brand",
+  minPrice: "min",
+  maxPrice: "max",
+  /** Legacy single-ceiling price param; parseFilters still honours it. */
+  legacyMaxPrice: "price",
+  minRating: "rating",
   inStockOnly: "stock",
   onSale: "sale",
   sort: "sort",
 } as const;
+
+const RATING_OPTIONS: { value: number; label: string }[] = [
+  { value: 0, label: "Any" },
+  { value: 4, label: "4.0+" },
+  { value: 4.5, label: "4.5+" },
+];
 
 export function FilterPanel({
   filters,
@@ -68,15 +80,25 @@ export function FilterPanel({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [priceDraft, setPriceDraft] = useState(filters.maxPrice);
+  const [rangeDraft, setRangeDraft] = useState<[number, number]>([
+    filters.minPrice,
+    filters.maxPrice,
+  ]);
+  const [minText, setMinText] = useState(String(filters.minPrice));
+  const [maxText, setMaxText] = useState(String(filters.maxPrice));
   const priceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Keep the draft in step with the URL-driven filter (e.g. after
+  // Keep the drafts in step with the URL-driven filters (e.g. after
   // "clear all") using the render-time state adjustment pattern.
-  const [lastMaxPrice, setLastMaxPrice] = useState(filters.maxPrice);
-  if (lastMaxPrice !== filters.maxPrice) {
-    setLastMaxPrice(filters.maxPrice);
-    setPriceDraft(filters.maxPrice);
+  const [lastRange, setLastRange] = useState<[number, number]>([
+    filters.minPrice,
+    filters.maxPrice,
+  ]);
+  if (lastRange[0] !== filters.minPrice || lastRange[1] !== filters.maxPrice) {
+    setLastRange([filters.minPrice, filters.maxPrice]);
+    setRangeDraft([filters.minPrice, filters.maxPrice]);
+    setMinText(String(filters.minPrice));
+    setMaxText(String(filters.maxPrice));
   }
 
   useEffect(
@@ -114,14 +136,58 @@ export function FilterPanel({
     });
   }
 
-  function commitPrice(value: number) {
+  function writeRange(min: number, max: number) {
+    pushParams((params) => {
+      params.delete(FILTER_PARAMS.legacyMaxPrice);
+      if (min > PRICE_FLOOR) params.set(FILTER_PARAMS.minPrice, String(min));
+      else params.delete(FILTER_PARAMS.minPrice);
+      if (max < PRICE_CEIL) params.set(FILTER_PARAMS.maxPrice, String(max));
+      else params.delete(FILTER_PARAMS.maxPrice);
+    });
+  }
+
+  function commitRange(min: number, max: number) {
     if (priceTimer.current) clearTimeout(priceTimer.current);
-    priceTimer.current = setTimeout(() => {
-      pushParams((params) => {
-        if (value >= PRICE_CEIL) params.delete(FILTER_PARAMS.maxPrice);
-        else params.set(FILTER_PARAMS.maxPrice, String(value));
-      });
-    }, 350);
+    priceTimer.current = setTimeout(() => writeRange(min, max), 350);
+  }
+
+  function commitRangeNow(min: number, max: number) {
+    if (priceTimer.current) clearTimeout(priceTimer.current);
+    writeRange(min, max);
+  }
+
+  function handleSliderChange(value: number | readonly number[]) {
+    const pair = Array.isArray(value) ? value : [PRICE_FLOOR, value];
+    const lo = Math.min(pair[0] ?? PRICE_FLOOR, pair[1] ?? PRICE_CEIL);
+    const hi = Math.max(pair[0] ?? PRICE_FLOOR, pair[1] ?? PRICE_CEIL);
+    setRangeDraft([lo, hi]);
+    setMinText(String(lo));
+    setMaxText(String(hi));
+    commitRange(lo, hi);
+  }
+
+  function handleBoundCommit(which: "min" | "max") {
+    const parsedMin = Number.parseInt(minText, 10);
+    const parsedMax = Number.parseInt(maxText, 10);
+    let lo = Number.isNaN(parsedMin)
+      ? rangeDraft[0]
+      : Math.min(PRICE_CEIL, Math.max(PRICE_FLOOR, parsedMin));
+    let hi = Number.isNaN(parsedMax)
+      ? rangeDraft[1]
+      : Math.min(PRICE_CEIL, Math.max(PRICE_FLOOR, parsedMax));
+    if (which === "min" && lo > hi) hi = lo;
+    if (which === "max" && hi < lo) lo = hi;
+    setRangeDraft([lo, hi]);
+    setMinText(String(lo));
+    setMaxText(String(hi));
+    commitRangeNow(lo, hi);
+  }
+
+  function setRating(value: number) {
+    pushParams((params) => {
+      if (value > 0) params.set(FILTER_PARAMS.minRating, String(value));
+      else params.delete(FILTER_PARAMS.minRating);
+    });
   }
 
   function clearAll() {
@@ -130,12 +196,18 @@ export function FilterPanel({
 
   const categoryEntries = Object.entries(counts.categories);
   const collectionEntries = Object.entries(counts.collections);
+  const brandEntries = Object.entries(counts.brands).sort(
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+  );
   const hasActive =
     filters.categories.length > 0 ||
     filters.collections.length > 0 ||
     filters.colors.length > 0 ||
     filters.sizes.length > 0 ||
+    filters.brands.length > 0 ||
+    filters.minPrice > PRICE_FLOOR ||
     filters.maxPrice < PRICE_CEIL ||
+    filters.minRating > 0 ||
     filters.inStockOnly ||
     filters.onSaleOnly;
 
@@ -157,7 +229,7 @@ export function FilterPanel({
       </div>
 
       <Accordion
-        defaultValue={["category", "collection", "price", "colour", "size", "availability"]}
+        defaultValue={["category", "collection", "brand", "price", "colour", "size", "rating", "availability"]}
         className="w-full"
       >
         {!lockCategory && categoryEntries.length > 0 ? (
@@ -228,6 +300,40 @@ export function FilterPanel({
           </AccordionItem>
         ) : null}
 
+        {brandEntries.length > 0 ? (
+          <AccordionItem value="brand" className="border-ink/10">
+            <AccordionTrigger className="text-sm font-semibold tracking-wide text-ink uppercase">
+              Brand
+            </AccordionTrigger>
+            <AccordionContent>
+              <ul className="space-y-2.5 pt-1">
+                {brandEntries.map(([brand, count]) => {
+                  const id = `${idPrefix}-brand-${brand.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+                  const checked = filters.brands.includes(brand);
+                  return (
+                    <li key={brand} className="-mx-1 flex items-center gap-2.5 rounded-sm px-1 py-0.5 transition-colors duration-200 hover:bg-parchment/70">
+                      <Checkbox
+                        id={id}
+                        checked={checked}
+                        onCheckedChange={() =>
+                          toggleValue(filters.brands, brand, FILTER_PARAMS.brands)
+                        }
+                      />
+                      <Label
+                        htmlFor={id}
+                        className="flex flex-1 cursor-pointer items-center justify-between text-sm font-normal text-ink"
+                      >
+                        {brand}
+                        <span className="text-xs text-clay">{count}</span>
+                      </Label>
+                    </li>
+                  );
+                })}
+              </ul>
+            </AccordionContent>
+          </AccordionItem>
+        ) : null}
+
         <AccordionItem value="price" className="border-ink/10">
           <AccordionTrigger className="text-sm font-semibold tracking-wide text-ink uppercase">
             Price
@@ -235,24 +341,84 @@ export function FilterPanel({
           <AccordionContent>
             <div className="px-1 pt-3">
               <Slider
-                aria-label="Maximum price"
-                min={40}
+                aria-label="Price range"
+                min={PRICE_FLOOR}
                 max={PRICE_CEIL}
                 step={10}
-                value={[priceDraft]}
-                onValueChange={(value) => {
-                  const next = Array.isArray(value) ? (value[0] ?? PRICE_CEIL) : value;
-                  setPriceDraft(next);
-                  commitPrice(next);
-                }}
+                value={rangeDraft}
+                onValueChange={handleSliderChange}
               />
-              <div className="mt-3 flex items-center justify-between text-sm">
-                <span className="text-clay">{formatPrice(40)}</span>
-                <span className="font-semibold text-ink">
-                  Up to {formatPrice(priceDraft)}
-                  {priceDraft >= PRICE_CEIL ? "+" : ""}
+              <div className="mt-4 flex items-end gap-2">
+                <div className="flex-1">
+                  <Label
+                    htmlFor={`${idPrefix}-price-min`}
+                    className="text-[11px] font-semibold tracking-[0.14em] text-clay uppercase"
+                  >
+                    Min
+                  </Label>
+                  <div className="mt-1.5 flex items-center border border-ink/15 bg-cream px-2.5 transition-colors focus-within:border-bronze">
+                    <span className="text-sm text-clay" aria-hidden="true">
+                      $
+                    </span>
+                    <input
+                      id={`${idPrefix}-price-min`}
+                      type="number"
+                      inputMode="numeric"
+                      min={PRICE_FLOOR}
+                      max={PRICE_CEIL}
+                      step={10}
+                      value={minText}
+                      onChange={(event) => setMinText(event.target.value)}
+                      onBlur={() => handleBoundCommit("min")}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          handleBoundCommit("min");
+                        }
+                      }}
+                      className="w-full min-w-0 bg-transparent py-2 pl-1 text-sm text-ink outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    />
+                  </div>
+                </div>
+                <span className="pb-2.5 text-clay" aria-hidden="true">
+                  –
                 </span>
+                <div className="flex-1">
+                  <Label
+                    htmlFor={`${idPrefix}-price-max`}
+                    className="text-[11px] font-semibold tracking-[0.14em] text-clay uppercase"
+                  >
+                    Max
+                  </Label>
+                  <div className="mt-1.5 flex items-center border border-ink/15 bg-cream px-2.5 transition-colors focus-within:border-bronze">
+                    <span className="text-sm text-clay" aria-hidden="true">
+                      $
+                    </span>
+                    <input
+                      id={`${idPrefix}-price-max`}
+                      type="number"
+                      inputMode="numeric"
+                      min={PRICE_FLOOR}
+                      max={PRICE_CEIL}
+                      step={10}
+                      value={maxText}
+                      onChange={(event) => setMaxText(event.target.value)}
+                      onBlur={() => handleBoundCommit("max")}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          handleBoundCommit("max");
+                        }
+                      }}
+                      className="w-full min-w-0 bg-transparent py-2 pl-1 text-sm text-ink outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    />
+                  </div>
+                </div>
               </div>
+              <p className="mt-3 text-sm text-clay">
+                {formatPrice(rangeDraft[0])} — {formatPrice(rangeDraft[1])}
+                {rangeDraft[1] >= PRICE_CEIL ? "+" : ""}
+              </p>
             </div>
           </AccordionContent>
         </AccordionItem>
@@ -327,6 +493,40 @@ export function FilterPanel({
             </AccordionContent>
           </AccordionItem>
         ) : null}
+
+        <AccordionItem value="rating" className="border-ink/10">
+          <AccordionTrigger className="text-sm font-semibold tracking-wide text-ink uppercase">
+            Rating
+          </AccordionTrigger>
+          <AccordionContent>
+            <div className="flex flex-wrap gap-2 pt-1" role="group" aria-label="Minimum rating">
+              {RATING_OPTIONS.map((option) => {
+                const active = filters.minRating === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setRating(option.value)}
+                    className={`inline-flex items-center gap-1.5 border px-3 py-1.5 text-xs font-semibold transition-all duration-200 hover:-translate-y-px active:translate-y-0 active:scale-95 ${
+                      active
+                        ? "border-ink bg-ink text-ivory"
+                        : "border-ink/15 bg-cream text-ink hover:border-ink/40"
+                    }`}
+                  >
+                    {option.value > 0 ? (
+                      <Star
+                        className={`size-3.5 ${active ? "fill-ivory" : "fill-bronze text-bronze"}`}
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </AccordionContent>
+        </AccordionItem>
 
         <AccordionItem value="availability" className="border-ink/10">
           <AccordionTrigger className="text-sm font-semibold tracking-wide text-ink uppercase">

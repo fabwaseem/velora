@@ -45,6 +45,8 @@ interface VeloraState {
   cart: CartLine[];
   wishlist: string[];
   recent: string[];
+  recentlyViewed: string[];
+  quickViewSlug: string | null;
   user: MockUser | null;
   orders: Order[];
   addresses: Address[];
@@ -58,6 +60,8 @@ interface VeloraState {
   clearCart: () => void;
   toggleWishlist: (slug: string) => void;
   pushRecent: (slug: string) => void;
+  recordRecentlyViewed: (slug: string) => void;
+  setQuickViewSlug: (slug: string | null) => void;
   setPromo: (p: PromoCode | null) => void;
   signIn: (creds: SignInCredentials) => Promise<void>;
   signOut: () => void;
@@ -160,6 +164,8 @@ export const useStore: UseBoundStore<StoreApi<VeloraState>> = create<VeloraState
       cart: [],
       wishlist: [],
       recent: [],
+      recentlyViewed: [],
+      quickViewSlug: null,
       user: null,
       orders: SEED_ORDERS,
       addresses: SEED_ADDRESSES,
@@ -222,6 +228,13 @@ export const useStore: UseBoundStore<StoreApi<VeloraState>> = create<VeloraState
 
       pushRecent: (slug) =>
         set((s) => ({ recent: [slug, ...s.recent.filter((x) => x !== slug)].slice(0, 8) })),
+
+      recordRecentlyViewed: (slug) =>
+        set((s) => ({
+          recentlyViewed: [slug, ...s.recentlyViewed.filter((x) => x !== slug)].slice(0, 12),
+        })),
+
+      setQuickViewSlug: (slug) => set({ quickViewSlug: slug }),
 
       setPromo: (p) => set({ promo: p }),
 
@@ -337,6 +350,7 @@ export const useStore: UseBoundStore<StoreApi<VeloraState>> = create<VeloraState
         cart: s.cart,
         wishlist: s.wishlist,
         recent: s.recent,
+        recentlyViewed: s.recentlyViewed,
         user: s.user,
         orders: s.orders,
         addresses: s.addresses,
