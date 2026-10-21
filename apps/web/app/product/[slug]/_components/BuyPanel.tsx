@@ -17,7 +17,12 @@ import {
 import type { Product } from "@/lib/data/types";
 import { useStore } from "@/lib/store/use-store";
 import { useMounted } from "@/lib/hooks/use-mounted";
+import { formatPrice } from "@/lib/format";
 import { Price } from "@/components/product/Price";
+import {
+  DeliveryInfo,
+  type PaymentMethodLabel,
+} from "./DeliveryInfo";
 import { RatingStars } from "@/components/product/RatingStars";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,6 +44,11 @@ import { Separator } from "@/components/ui/separator";
 export interface BuyPanelProps {
   product: Product;
   categoryName?: string;
+  /** Real payment methods from the public checkout endpoint (or the
+   *  checkout defaults); rendered by DeliveryInfo. */
+  paymentMethods?: PaymentMethodLabel[];
+  /** Admin-managed store settings that the trust copy mirrors. */
+  storeSettings?: { freeShipThreshold: number; returnsWindowDays: number } | null;
 }
 
 interface ColourOption {
@@ -58,7 +68,12 @@ const SIZE_GUIDE_ROWS: [string, string, string, string][] = [
   ["XL", "12", "16", "40–42\""],
 ];
 
-export function BuyPanel({ product, categoryName }: BuyPanelProps) {
+export function BuyPanel({
+  product,
+  categoryName,
+  paymentMethods = [],
+  storeSettings = null,
+}: BuyPanelProps) {
   const router = useRouter();
   const mounted = useMounted();
   const addToCart = useStore((state) => state.addToCart);
@@ -69,6 +84,8 @@ export function BuyPanel({ product, categoryName }: BuyPanelProps) {
   const colours = useMemo(() => normaliseColours(product), [product]);
   const sizes = product.sizes;
   const inStock = product.inStock;
+  const freeShipThreshold = storeSettings?.freeShipThreshold ?? 250;
+  const returnsWindowDays = storeSettings?.returnsWindowDays ?? 60;
 
   const [selectedColour, setSelectedColour] = useState<string>(
     colours[0]?.name ?? ""
@@ -78,6 +95,25 @@ export function BuyPanel({ product, categoryName }: BuyPanelProps) {
   const [qty, setQty] = useState(1);
 
   const wished = mounted && (wishlist ?? []).includes(product.slug);
+
+  // Real per-variant stock (API product detail only; absent in mock mode
+  // and on list payloads, where no numbers are shown at all). With a size
+  // selected we total that size's rows for the chosen colour; before any
+  // selection it is the total across every variant.
+  const variantStock = useMemo(() => {
+    const variants = product.variants;
+    if (!variants || variants.length === 0) return null;
+    if (selectedSize) {
+      const rows = variants.filter(
+        (variant) =>
+          variant.size === selectedSize &&
+          (colours.length === 0 || variant.colorName === selectedColour),
+      );
+      if (rows.length === 0) return null;
+      return rows.reduce((sum, variant) => sum + variant.stock, 0);
+    }
+    return variants.reduce((sum, variant) => sum + variant.stock, 0);
+  }, [product.variants, selectedSize, selectedColour, colours.length]);
 
   function validateSelection(): boolean {
     if (sizes.length > 0 && !selectedSize) {
@@ -262,7 +298,22 @@ export function BuyPanel({ product, categoryName }: BuyPanelProps) {
         )}
       </p>
 
-      <div className="mt-6 flex flex-wrap items-stretch gap-3">
+      {inStock && variantStock !== null && variantStock <= 5 ? (
+        <p className="mt-1.5 text-sm font-medium text-oxblood" role="status">
+          {variantStock === 0
+            ? selectedSize
+              ? `Sold out in size ${selectedSize} — please pick another size.`
+              : "Sold out in the remaining sizes."
+            : `Only ${variantStock} left${
+                selectedSize ? ` in size ${selectedSize}` : ""
+              } — order soon.`}
+        </p>
+      ) : null}
+
+      <div
+        id="buy-panel-actions"
+        className="mt-6 flex flex-wrap items-stretch gap-3"
+      >
         <div className="flex items-center border border-ink/20 bg-cream">
           <button
             type="button"
@@ -332,8 +383,8 @@ export function BuyPanel({ product, categoryName }: BuyPanelProps) {
 
       <ul className="mt-7 grid grid-cols-3 gap-3 text-center">
         {[
-          { icon: Truck, label: "Free over $250" },
-          { icon: RotateCcw, label: "60-day returns" },
+          { icon: Truck, label: `Free over ${formatPrice(freeShipThreshold)}` },
+          { icon: RotateCcw, label: `${returnsWindowDays}-day returns` },
           { icon: ShieldCheck, label: "Secure checkout" },
         ].map((item) => (
           <li
@@ -345,6 +396,8 @@ export function BuyPanel({ product, categoryName }: BuyPanelProps) {
           </li>
         ))}
       </ul>
+
+      <DeliveryInfo paymentMethods={paymentMethods} />
 
       <Separator className="my-8 bg-ink/10" />
 
@@ -376,10 +429,11 @@ export function BuyPanel({ product, categoryName }: BuyPanelProps) {
           <AccordionContent>
             <p className="text-clay">
               Orders ship within 24 hours from our atelier. Shipping is free
-              worldwide on orders over $250 (otherwise a flat $12). Not quite
-              right? Returns are free within 60 days — pieces should be
-              unworn with tags attached, and refunds land within 5 business
-              days of arrival back with us.
+              worldwide on orders over {formatPrice(freeShipThreshold)}{" "}
+              (otherwise a flat $12). Not quite right? Returns are free within{" "}
+              {returnsWindowDays} days — pieces should be unworn with tags
+              attached, and refunds land within 5 business days of arrival
+              back with us.
             </p>
           </AccordionContent>
         </AccordionItem>
