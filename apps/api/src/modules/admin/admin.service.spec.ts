@@ -366,3 +366,80 @@ describe('promotion schema validation', () => {
     ).rejects.toMatchObject({ status: 400 });
   });
 });
+
+/* ── Product lifecycle: soft delete visibility + permanent delete ────── */
+
+describe('product delete lifecycle', () => {
+  const productRow = { id: 'p1', slug: 'probe', active: true };
+
+  function makeProductPrisma(row: Record<string, unknown> | null) {
+    return {
+      product: {
+        findUnique: vi.fn(async () => row),
+        findMany: vi.fn(async () => []),
+        count: vi.fn(async () => 0),
+        update: vi.fn(async () => ({ id: 'p1', slug: 'probe', active: false })),
+        delete: vi.fn(async () => row),
+      },
+    };
+  }
+
+  it('soft delete sets active=false, audits and invalidates the catalog', async () => {
+    const prisma = makeProductPrisma({ ...productRow });
+    const { service, audit, catalog } = makeService(prisma);
+    const result = await service.deleteProduct(actor, 'p1');
+    expect(prisma.product.update).toHaveBeenCalledWith({
+      where: { id: 'p1' },
+      data: { active: false },
+    });
+    expect(result).toMatchObject({ id: 'p1', active: false });
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'admin.product.delete' }),
+    );
+    expect(catalog.invalidateCatalog).toHaveBeenCalledTimes(1);
+    expect(prisma.product.delete).not.toHaveBeenCalled();
+  });
+
+  it('permanent delete refuses an active product with 400', async () => {
+    const prisma = makeProductPrisma({ ...productRow });
+    const { service } = makeService(prisma);
+    await expect(service.deleteProduct(actor, 'p1', true)).rejects.toMatchObject(
+      { status: 400 },
+    );
+    expect(prisma.product.delete).not.toHaveBeenCalled();
+  });
+
+  it('permanent delete destroys an inactive product and invalidates', async () => {
+    const prisma = makeProductPrisma({ ...productRow, active: false });
+    const { service, audit, catalog } = makeService(prisma);
+    const result = await service.deleteProduct(actor, 'p1', true);
+    expect(prisma.product.delete).toHaveBeenCalledWith({
+      where: { id: 'p1' },
+    });
+    expect(result).toMatchObject({ id: 'p1', deleted: true });
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'admin.product.delete.permanent' }),
+    );
+    expect(catalog.invalidateCatalog).toHaveBeenCalledTimes(1);
+  });
+
+  it('admin product list hides inactive products by default', async () => {
+    const prisma = makeProductPrisma(null);
+    const { service } = makeService(prisma);
+    await service.listProductsAdmin({});
+    const where = prisma.product.findMany.mock.calls[0]?.[0]?.where;
+    expect(where).toMatchObject({ active: true });
+  });
+
+  it('admin product list honours status=inactive and status=all', async () => {
+    const prisma = makeProductPrisma(null);
+    const { service } = makeService(prisma);
+    await service.listProductsAdmin({ status: 'inactive' });
+    expect(prisma.product.findMany.mock.calls[0]?.[0]?.where).toMatchObject({
+      active: false,
+    });
+    await service.listProductsAdmin({ status: 'all' });
+    const allWhere = prisma.product.findMany.mock.calls[1]?.[0]?.where;
+    expect(allWhere).not.toHaveProperty('active');
+  });
+});

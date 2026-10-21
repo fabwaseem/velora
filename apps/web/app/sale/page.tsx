@@ -4,6 +4,9 @@ import { PROMO_CODES } from "@/lib/data/content";
 import { fetchSaleProducts } from "@/lib/services/catalog";
 import { CopyCodeButton } from "./_components/CopyCodeButton";
 
+/** Sale stock/prices come from the live catalogue — refresh every minute. */
+export const revalidate = 60;
+
 export const metadata: Metadata = {
   title: "The Atelier Event — Sale",
   description:

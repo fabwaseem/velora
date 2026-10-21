@@ -3,17 +3,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SearchX } from "lucide-react";
-import { fetchCollection, fetchCollections } from "@/lib/services/catalog";
+import { fetchCollection } from "@/lib/services/catalog";
 import type { Product } from "@/lib/data/types";
 import { ProductCard } from "@/components/product/ProductCard";
 import { Button } from "@/components/ui/button";
 
 type Params = Promise<{ slug: string }>;
 
-export async function generateStaticParams() {
-  const collections = await fetchCollections();
-  return collections.map((collection) => ({ slug: collection.slug }));
-}
+// Rendered per-request so catalogue edits in the admin console are
+// reflected immediately (see product page note).
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,

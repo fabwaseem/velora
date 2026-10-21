@@ -98,8 +98,13 @@ export class AdminController {
     @CurrentUser() user: SessionUser | null,
     @Req() req: Request,
     @Param('id') id: string,
+    @Query('permanent') permanent?: string,
   ) {
-    return this.admin.deleteProduct(this.actor(user, req), id);
+    return this.admin.deleteProduct(
+      this.actor(user, req),
+      id,
+      permanent === 'true',
+    );
   }
 
   @Post('products/:id/images')

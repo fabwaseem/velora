@@ -38,6 +38,7 @@ export interface ListQuery {
   limit?: number;
   q?: string;
   search?: string;
+  /** Orders/reviews: a status enum. Products: active | inactive | all. */
   status?: string;
   email?: string;
   from?: string;
@@ -118,10 +119,17 @@ export const adminApi = {
       method: "PATCH",
       body,
     }),
+  /** Soft delete: deactivates (hidden from store + default admin list). */
   deleteProduct: (id: string) =>
     apiFetch<unknown>(`/admin/products/${encodeURIComponent(id)}`, {
       method: "DELETE",
     }),
+  /** Permanent delete — API requires the product to be inactive first. */
+  deleteProductPermanent: (id: string) =>
+    apiFetch<unknown>(
+      `/admin/products/${encodeURIComponent(id)}?permanent=true`,
+      { method: "DELETE" },
+    ),
   addProductImage: (productId: string, body: { url: string; alt?: string }) =>
     apiFetch<unknown>(`/admin/products/${encodeURIComponent(productId)}/images`, {
       method: "POST",

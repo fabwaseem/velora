@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import {
   fetchCategories,
   fetchProductBySlug,
-  fetchProducts,
   fetchRelatedProducts,
   fetchReviews,
 } from "@/lib/services/catalog";
@@ -25,10 +24,10 @@ import { RecentTracker } from "./_components/RecentTracker";
 
 type Params = Promise<{ slug: string }>;
 
-export async function generateStaticParams() {
-  const products = await fetchProducts();
-  return products.map((product) => ({ slug: product.slug }));
-}
+// Catalogue data must never go stale: admin edits/deletes hit the API
+// cache immediately, so this page renders per-request (SSR) instead of
+// being statically baked at build time.
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
