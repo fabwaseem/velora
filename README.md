@@ -5,20 +5,29 @@ VELORA sells women’s and men’s clothing, accessories, and footwear through a
 storefront built to feel like a printed lookbook: ivory paper, deep ink,
 a single bronze accent, Fraunces display type, and hairline rules.
 
-> **Phase 1 (this repo state):** the complete storefront frontend, running
-> against a typed mock data layer. The NestJS API is scaffolded only —
-> Phase 2 wires real data through the existing service boundary
-> (`apps/web/lib/services/`), without touching components.
+> **Phase 1:** the complete storefront frontend, running against a typed
+> mock data layer.
+>
+> **Phase 2 (current):** a production-grade NestJS backend in `apps/api`
+> (PostgreSQL + Prisma, Redis, BullMQ, Better Auth) with the storefront
+> wired to it through the existing service boundary — **env-gated**: with
+> `NEXT_PUBLIC_API_URL` unset (as in production today) the storefront keeps
+> running the Phase 1 mock layer exactly as before; set it to run against
+> the API. See `docs/` for architecture, setup, payments, and the staging
+> checklist.
 
 ## Monorepo layout
 
 ```
 apps/
   web/        Next.js storefront (App Router, TypeScript strict)
-  api/        NestJS scaffold (Phase 2 backend — no business logic yet)
+  api/        NestJS backend — catalog, cart, checkout, orders, payments, admin
 packages/
+  contracts/           @repo/contracts — shared zod schemas + types (web + api)
   eslint-config/       shared ESLint configs
   typescript-config/   shared tsconfig bases
+docs/                  architecture, local setup, API overview, payments,
+                       providers, staging checklist
 ```
 
 ## Tech stack
@@ -29,7 +38,10 @@ packages/
 - **zustand** (persisted to localStorage) for cart, wishlist, session, orders
 - **react-hook-form + zod** for every form, **sonner** for toasts
 - **Lucide** icons throughout
-- **NestJS** (API scaffold), **Turborepo** for the workspace pipeline
+- **NestJS 12** API: **Prisma 7 + PostgreSQL 16**, **Redis 7** (cache +
+  BullMQ queues), **Better Auth** (cookie sessions, roles), Swagger/OpenAPI
+  at `/api/docs`, zod-validated env config, structured logging
+- **Turborepo** for the workspace pipeline
 - Package manager: **npm workspaces**
 
 ## Getting started
@@ -38,6 +50,20 @@ packages/
 npm install
 npm run dev          # web on http://localhost:3000
 ```
+
+For the full backend setup (Postgres/Redis via Docker Compose, migrations,
+seed with demo accounts, running the API, tests), see
+**[docs/local-setup.md](docs/local-setup.md)**. In short:
+
+```bash
+docker compose up -d                       # postgres + redis
+cp apps/api/.env.example apps/api/.env
+cd apps/api && npx prisma migrate dev && npx prisma db seed
+npm run dev                                # api on :4000, web on :3000
+```
+
+Set `NEXT_PUBLIC_API_URL=http://localhost:4000` in `apps/web/.env.local`
+to run the storefront against the API; leave it unset for mock mode.
 
 Useful commands from the repo root:
 
