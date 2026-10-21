@@ -78,6 +78,14 @@ export class AdminStorefrontController {
     return this.cms.createSection(this.actor(user, req), body);
   }
 
+  @Post('home-sections/reset')
+  resetSections(
+    @CurrentUser() user: SessionUser | null,
+    @Req() req: Request,
+  ) {
+    return this.cms.resetSections(this.actor(user, req));
+  }
+
   @Put('home-sections/reorder')
   reorderSections(
     @CurrentUser() user: SessionUser | null,

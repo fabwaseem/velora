@@ -9,6 +9,7 @@ import {
   FileText,
   Loader2,
   Plus,
+  RotateCcw,
   Save,
   Trash2,
   Upload,
@@ -62,6 +63,18 @@ function SectionsTab() {
   const [saving, setSaving] = useState(false);
   const [newType, setNewType] = useState("custom");
   const [deleting, setDeleting] = useState<HomeSection | null>(null);
+  const [resetOpen, setResetOpen] = useState(false);
+
+  async function resetSections() {
+    try {
+      await adminApi.resetHomeSections();
+      toast.success("Homepage reset — the original sections are back, in order.");
+      setEditingId(null);
+      sections.reload();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Reset failed.");
+    }
+  }
 
   const rows = sections.data ?? [];
 
@@ -148,6 +161,13 @@ function SectionsTab() {
           sub="The homepage renders these sections top to bottom. Disabled sections are skipped; changes go live immediately."
           action={
             <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                className="h-9 rounded-lg"
+                onClick={() => setResetOpen(true)}
+              >
+                <RotateCcw className="mr-1.5 h-4 w-4" /> Reset
+              </Button>
               <Select value={newType} onValueChange={(v) => v && setNewType(v)}>
                 <SelectTrigger className="h-9 w-44 rounded-lg">
                   <SelectValue />
@@ -249,6 +269,18 @@ function SectionsTab() {
           ) : null}
         </div>
       </Panel>
+
+      <ConfirmDialog
+        open={resetOpen}
+        onOpenChange={setResetOpen}
+        title="Reset homepage sections?"
+        description="This restores the original sections in their default order and removes everything you added or changed — extra sections, duplicates and custom settings. This cannot be undone."
+        confirmLabel="Reset sections"
+        onConfirm={async () => {
+          await resetSections();
+          setResetOpen(false);
+        }}
+      />
 
       <ConfirmDialog
         open={deleting !== null}
