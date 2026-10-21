@@ -249,6 +249,18 @@ export const adminApi = {
       `/admin/orders/${encodeURIComponent(orderNumber)}/refund`,
       { method: "POST", body: amountCents ? { amountCents } : {} },
     ),
+  approvePayment: (orderNumber: string, note?: string) =>
+    apiFetch<OrderDto>(
+      `/admin/orders/${encodeURIComponent(orderNumber)}/payment/approve`,
+      { method: "POST", body: note ? { note } : {} },
+    ),
+  rejectPayment: (orderNumber: string, note: string) =>
+    apiFetch<OrderDto>(
+      `/admin/orders/${encodeURIComponent(orderNumber)}/payment/reject`,
+      { method: "POST", body: { note } },
+    ),
+  paymentProofUrl: (orderNumber: string) =>
+    `${API_URL}/api/v1/admin/orders/${encodeURIComponent(orderNumber)}/payment-proof`,
 
   /* ── Customers ────────────────────────────────────────────────────── */
   customers: (query: ListQuery = {}) =>
@@ -309,6 +321,94 @@ export const adminApi = {
   /* ── Audit ────────────────────────────────────────────────────────── */
   auditLog: (query: ListQuery & { entity?: string } = {}) =>
     apiFetch<ListResponse<AuditLogItem>>(`/admin/audit-log${qs(query)}`),
+
+  /* ── Store settings ───────────────────────────────────────────────── */
+  settings: () => apiFetch<StoreSettings>("/admin/settings"),
+  updateSettings: (patch: Partial<StoreSettings>) =>
+    apiFetch<StoreSettings>("/admin/settings", {
+      method: "PUT",
+      body: patch,
+    }),
+
+  /* ── Shipping methods ─────────────────────────────────────────────── */
+  shippingMethods: () =>
+    apiFetch<ShippingMethodAdmin[]>("/admin/shipping-methods"),
+  createShippingMethod: (body: Omit<ShippingMethodAdmin, "id">) =>
+    apiFetch<ShippingMethodAdmin>("/admin/shipping-methods", {
+      method: "POST",
+      body,
+    }),
+  updateShippingMethod: (
+    id: string,
+    body: Partial<Omit<ShippingMethodAdmin, "id">>,
+  ) =>
+    apiFetch<ShippingMethodAdmin>(
+      `/admin/shipping-methods/${encodeURIComponent(id)}`,
+      { method: "PATCH", body },
+    ),
+  deleteShippingMethod: (id: string) =>
+    apiFetch<{ ok: boolean }>(
+      `/admin/shipping-methods/${encodeURIComponent(id)}`,
+      { method: "DELETE" },
+    ),
+
+  /* ── Storefront CMS ───────────────────────────────────────────────── */
+  contentPages: () => apiFetch<ContentPage[]>("/admin/content-pages"),
+  upsertContentPage: (body: {
+    slug: string;
+    title: string;
+    body: string;
+    seoTitle?: string | null;
+    seoDescription?: string | null;
+    published: boolean;
+  }) =>
+    apiFetch<ContentPage>("/admin/content-pages", {
+      method: "PUT",
+      body,
+    }),
+  deleteContentPage: (slug: string) =>
+    apiFetch<{ ok: boolean }>(
+      `/admin/content-pages/${encodeURIComponent(slug)}`,
+      { method: "DELETE" },
+    ),
+  homeSections: () => apiFetch<HomeSection[]>("/admin/home-sections"),
+  createHomeSection: (body: {
+    type: string;
+    title?: string | null;
+    config?: Record<string, unknown>;
+    enabled?: boolean;
+  }) =>
+    apiFetch<HomeSection>("/admin/home-sections", {
+      method: "POST",
+      body,
+    }),
+  updateHomeSection: (
+    id: string,
+    body: {
+      type: string;
+      title?: string | null;
+      config?: Record<string, unknown>;
+      enabled?: boolean;
+    },
+  ) =>
+    apiFetch<HomeSection>(`/admin/home-sections/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body,
+    }),
+  reorderHomeSections: (ids: string[]) =>
+    apiFetch<HomeSection[]>("/admin/home-sections/reorder", {
+      method: "PUT",
+      body: { ids },
+    }),
+  deleteHomeSection: (id: string) =>
+    apiFetch<{ ok: boolean }>(`/admin/home-sections/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }),
+  media: () => apiFetch<MediaItem[]>("/admin/media"),
+  deleteMedia: (id: string) =>
+    apiFetch<{ ok: boolean }>(`/admin/media/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }),
 };
 
 export interface LowStockItem {

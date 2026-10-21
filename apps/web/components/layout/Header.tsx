@@ -13,6 +13,7 @@ import { PRODUCTS } from "@/lib/data/products";
 import { formatPrice } from "@/lib/format";
 import { useMounted } from "@/lib/hooks/use-mounted";
 import { cartCount, useStore } from "@/lib/store/use-store";
+import type { PublicStoreSettings } from "@/lib/services/storefront";
 import { cn } from "@/lib/utils";
 
 type MegaCategory = "women" | "men";

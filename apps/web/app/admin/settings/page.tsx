@@ -94,7 +94,7 @@ export default function AdminSettingsPage() {
   }
 
   if (settings.error) {
-    return <ErrorState message={settings.error} onRetry={settings.refresh} />;
+    return <ErrorState message={settings.error} onRetry={settings.reload} />;
   }
   if (settings.loading || !draft) {
     return (
@@ -347,7 +347,7 @@ export default function AdminSettingsPage() {
                   "youtube",
                 ] as const
               ).map((key) => (
-                <Field key={key} label={key[0].toUpperCase() + key.slice(1)}>
+                <Field key={key} label={key.charAt(0).toUpperCase() + key.slice(1)}>
                   <Input
                     className={inputCls}
                     placeholder="https://…"

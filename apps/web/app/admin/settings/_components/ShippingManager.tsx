@@ -89,7 +89,7 @@ export function ShippingManager() {
       }
       setEditing(null);
       setCreating(false);
-      methods.refresh();
+      methods.reload();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Save failed.");
     } finally {
@@ -105,7 +105,7 @@ export function ShippingManager() {
         ...rest,
         active: !m.active,
       });
-      methods.refresh();
+      methods.reload();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Update failed.");
     }
@@ -128,7 +128,7 @@ export function ShippingManager() {
       {methods.loading ? (
         <TableSkeleton />
       ) : methods.error ? (
-        <ErrorState message={methods.error} onRetry={methods.refresh} />
+        <ErrorState message={methods.error} onRetry={methods.reload} />
       ) : (methods.data ?? []).length === 0 ? (
         <EmptyState
           title="No shipping methods"
@@ -304,7 +304,7 @@ export function ShippingManager() {
           await adminApi.deleteShippingMethod(deleting.id);
           toast.success("Shipping method deleted.");
           setDeleting(null);
-          methods.refresh();
+          methods.reload();
         }}
       />
     </Panel>

@@ -34,7 +34,7 @@ export function TrustBadges({ items }: { items?: TrustBadgeItem[] } = {}) {
   const badges =
     items && items.length > 0
       ? items.map((item, i) => ({
-          icon: ICONS[i % ICONS.length],
+          icon: ICONS[i % ICONS.length] ?? Truck,
           title: item.title,
           copy: item.text,
         }))
