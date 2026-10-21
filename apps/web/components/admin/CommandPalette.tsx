@@ -72,8 +72,12 @@ export function CommandPalette({
   useEffect(() => {
     if (!open || query.trim().length < 2) {
       setResults(null);
+      setSearching(false);
       return;
     }
+    // Mark searching immediately — otherwise the debounce gap flashes
+    // "No results" before the request even starts.
+    setSearching(true);
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(async () => {
       setSearching(true);
@@ -233,6 +237,10 @@ export function CommandPalette({
                 </div>
               ) : null}
             </div>
+          ) : null}
+
+          {query.trim().length >= 2 && searching && !hasLive ? (
+            <p className="px-3 py-6 text-center text-sm text-clay">Searching…</p>
           ) : null}
 
           {query.trim().length >= 2 && !searching && !hasLive && actions.length === 0 ? (

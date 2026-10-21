@@ -193,7 +193,12 @@ export default function AdminProductEditorPage({
       details: form.details.split("\n").map((d) => d.trim()).filter(Boolean),
       fabric: form.fabric.trim() || null,
     };
-    if (form.brandSlug) payload.brandSlug = form.brandSlug;
+    if (form.brandSlug === "__none__") {
+      // Explicit "No brand": clear it on edit, omit it on create.
+      if (!isNew) payload.brandSlug = null;
+    } else if (form.brandSlug) {
+      payload.brandSlug = form.brandSlug;
+    }
     try {
       if (isNew) {
         const created = await adminApi.createProduct(payload);
@@ -301,7 +306,7 @@ export default function AdminProductEditorPage({
                   set("name", e.target.value);
                   if (isNew) set("slug", slugify(e.target.value));
                 }}
-                placeholder="Sculpted Wool Coat"
+                placeholder="e.g. Sculpted Wool Coat"
                 className={inputCls}
               />
             </Field>
@@ -323,6 +328,10 @@ export default function AdminProductEditorPage({
             </Field>
             <Field label="Category" error={errors.categorySlug}>
               <Select
+                items={(categories.data ?? []).map((c) => ({
+                  value: c.slug,
+                  label: c.name,
+                }))}
                 value={form.categorySlug || undefined}
                 onValueChange={(v) => set("categorySlug", v ?? "")}
               >
@@ -343,7 +352,7 @@ export default function AdminProductEditorPage({
                 value={form.price}
                 onChange={(e) => set("price", e.target.value)}
                 inputMode="decimal"
-                placeholder="890"
+                placeholder="0.00"
                 className={inputCls}
               />
             </Field>
@@ -352,7 +361,7 @@ export default function AdminProductEditorPage({
                 value={form.compareAt}
                 onChange={(e) => set("compareAt", e.target.value)}
                 inputMode="decimal"
-                placeholder="1100"
+                placeholder="0.00"
                 className={inputCls}
               />
             </Field>
@@ -478,13 +487,21 @@ export default function AdminProductEditorPage({
                   Brand
                 </h3>
                 <Select
-                  value={form.brandSlug || undefined}
+                  items={[
+                    { value: "__none__", label: "No brand" },
+                    ...(brands.data ?? []).map((b) => ({
+                      value: b.slug,
+                      label: b.name,
+                    })),
+                  ]}
+                  value={form.brandSlug || "__none__"}
                   onValueChange={(v) => set("brandSlug", v ?? "")}
                 >
                   <SelectTrigger className="mt-2.5 h-10 w-full rounded-lg bg-white dark:bg-zinc-900">
                     <SelectValue placeholder="No brand" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="__none__">No brand</SelectItem>
                     {(brands.data ?? []).map((b) => (
                       <SelectItem key={b.id} value={b.slug}>
                         {b.name}
