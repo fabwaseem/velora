@@ -1,189 +1,594 @@
 "use client";
 
-import Link from "next/link";
-import {
-  CreditCard,
-  Globe,
-  Mail,
-  ServerCog,
-  Store,
-  Truck,
-} from "lucide-react";
-import { Panel, PanelHeader } from "@/components/admin/bits";
-import { DataTable, type Column } from "@/components/admin/DataTable";
-import { useAdminQuery } from "@/components/admin/use-admin-query";
-import { apiFetch, API_URL } from "@/lib/services/api-client";
-import { formatCents } from "@/lib/services/admin";
+import { useEffect, useState } from "react";
+import { Loader2, Plus, Save, X } from "lucide-react";
+import { toast } from "sonner";
 
-interface ShippingMethodRow {
-  code: string;
-  name: string;
-  description?: string;
-  priceCents?: number;
-  amountCents?: number;
-  etaText?: string;
-  etaLabel?: string;
-  estimatedDays?: string;
-  [key: string]: unknown;
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  ErrorState,
+  Panel,
+  PanelHeader,
+  TableSkeleton,
+} from "@/components/admin/bits";
+import { ImageField } from "@/components/admin/ImageField";
+import { useAdminQuery } from "@/components/admin/use-admin-query";
+import { adminApi, type StoreSettings } from "@/lib/services/admin";
+import { ShippingManager } from "./_components/ShippingManager";
+
+export function Field({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-xs font-medium tracking-wide text-zinc-500 uppercase">
+        {label}
+      </span>
+      {children}
+      {hint ? (
+        <span className="mt-1 block text-xs text-zinc-400">{hint}</span>
+      ) : null}
+    </label>
+  );
 }
 
-function InfoRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+const inputCls = "h-10 rounded-lg bg-white dark:bg-zinc-900";
+
+function SaveBar({
+  saving,
+  onSave,
+  label = "Save changes",
+}: {
+  saving: boolean;
+  onSave: () => void;
+  label?: string;
+}) {
   return (
-    <div className="flex items-center justify-between gap-4 py-2.5 text-sm">
-      <span className="text-clay dark:text-zinc-500">{label}</span>
-      <span className={mono ? "font-mono text-[13px] font-medium" : "font-medium"}>
-        {value}
-      </span>
+    <div className="flex justify-end border-t border-zinc-100 px-5 py-4 dark:border-zinc-800/60">
+      <Button
+        className="h-10 rounded-lg bg-zinc-900 px-5 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900"
+        disabled={saving}
+        onClick={onSave}
+      >
+        {saving ? (
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+        ) : (
+          <Save className="mr-2 h-4 w-4" />
+        )}
+        {label}
+      </Button>
     </div>
   );
 }
 
-function ManagedNote({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="mt-3 rounded-lg bg-parchment/70 px-3 py-2 text-xs leading-relaxed text-clay dark:bg-white/5 dark:text-zinc-500">
-      {children}
-    </p>
-  );
-}
-
 export default function AdminSettingsPage() {
-  const shipping = useAdminQuery(
-    () =>
-      apiFetch<{ items?: ShippingMethodRow[] } | ShippingMethodRow[]>(
-        "/checkout/shipping-methods",
-      ),
-    [],
-  );
-  const shippingRows: ShippingMethodRow[] = Array.isArray(shipping.data)
-    ? shipping.data
-    : (shipping.data?.items ?? []);
+  const settings = useAdminQuery(() => adminApi.settings());
+  const [draft, setDraft] = useState<StoreSettings | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  const shippingColumns: Column<ShippingMethodRow>[] = [
-    {
-      key: "name",
-      header: "Method",
-      cell: (m) => (
-        <span>
-          <span className="block font-semibold text-ink dark:text-zinc-100">{m.name}</span>
-          <span className="block text-xs text-clay dark:text-zinc-500">{m.code}</span>
-        </span>
-      ),
-    },
-    {
-      key: "price",
-      header: "Price",
-      align: "right",
-      cell: (m) =>
-        typeof m.priceCents === "number"
-          ? m.priceCents === 0
-            ? "Free"
-            : formatCents(m.priceCents)
-          : typeof m.amountCents === "number"
-            ? formatCents(m.amountCents)
-            : "—",
-    },
-    {
-      key: "eta",
-      header: "Estimate",
-      cell: (m) => m.etaText ?? m.etaLabel ?? m.estimatedDays ?? "—",
-    },
-  ];
+  useEffect(() => {
+    if (settings.data && !draft) setDraft(settings.data);
+  }, [settings.data, draft]);
 
-  let apiHost = "—";
-  try {
-    apiHost = API_URL ? new URL(API_URL).host : "—";
-  } catch {
-    apiHost = API_URL ?? "—";
+  async function save(patch: Partial<StoreSettings>, message: string) {
+    setSaving(true);
+    try {
+      const updated = await adminApi.updateSettings(patch);
+      setDraft(updated);
+      toast.success(message);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Save failed.");
+    } finally {
+      setSaving(false);
+    }
   }
 
+  if (settings.error) {
+    return <ErrorState message={settings.error} onRetry={settings.refresh} />;
+  }
+  if (settings.loading || !draft) {
+    return (
+      <div className="grid gap-5">
+        <TableSkeleton />
+        <TableSkeleton />
+      </div>
+    );
+  }
+
+  const s = draft;
+
   return (
-    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-      <Panel className="p-5">
-        <h3 className="flex items-center gap-2 text-[11px] font-bold tracking-[0.16em] text-clay uppercase dark:text-zinc-500">
-          <Store className="size-4" /> Store profile
-        </h3>
-        <div className="mt-2 divide-y divide-ink/5 dark:divide-white/5">
-          <InfoRow label="Store name" value="VELORA" />
-          <InfoRow label="Storefront" value="velora.fabwaseem.com" mono />
-          <InfoRow label="API" value={apiHost} mono />
-          <InfoRow label="Currency" value="USD ($)" />
-          <InfoRow label="Free shipping threshold" value="$250" />
-          <InfoRow label="Returns window" value="30 days" />
-        </div>
-        <ManagedNote>
-          Identity, domains and currency live in the codebase and deployment config
-          (Next metadata + API environment), so they stay consistent across environments.
-          Storefront copy and announcement content are edited in the web app content
-          files.
-        </ManagedNote>
-      </Panel>
+    <div className="grid gap-5">
+      <div>
+        <h2 className="text-xl font-semibold tracking-tight">Store Settings</h2>
+        <p className="mt-1 text-sm text-zinc-500">
+          Everything here is stored in the database and applied to the live
+          storefront immediately after saving. Payment methods live on their
+          own page; homepage content under Storefront.
+        </p>
+      </div>
 
-      <Panel>
-        <PanelHeader
-          title="Shipping methods"
-          sub="Live from the checkout API — exactly what customers are offered"
-          action={<Truck className="size-5 text-clay" />}
-        />
-        <DataTable
-          rows={shippingRows}
-          columns={shippingColumns}
-          rowKey={(m) => m.code}
-          loading={shipping.loading}
-          error={shipping.error}
-          onRetry={shipping.reload}
-          emptyTitle="No shipping methods returned"
-          emptySub="The checkout API did not return any shipping methods."
-        />
-        <div className="px-5 pb-5">
-          <ManagedNote>
-            Shipping zones, rates and tax rules are defined in the API's shipping
-            configuration (seeded ShippingMethod records + pricing module). A write API
-            for these is on the backend gap list in the admin handover doc.
-          </ManagedNote>
-        </div>
-      </Panel>
+      <Tabs defaultValue="general">
+        <TabsList className="rounded-xl">
+          <TabsTrigger value="general">General</TabsTrigger>
+          <TabsTrigger value="shipping">Shipping &amp; Tax</TabsTrigger>
+          <TabsTrigger value="emails">Emails</TabsTrigger>
+        </TabsList>
 
-      <Panel className="p-5">
-        <h3 className="flex items-center gap-2 text-[11px] font-bold tracking-[0.16em] text-clay uppercase dark:text-zinc-500">
-          <CreditCard className="size-4" /> Payments
-        </h3>
-        <div className="mt-2 divide-y divide-ink/5 dark:divide-white/5">
-          <InfoRow label="Provider" value="Stripe (Payment Intents)" />
-          <InfoRow label="Refunds" value="Issued from the order page" />
-          <InfoRow label="Webhooks" value="Verified server-side" />
-        </div>
-        <ManagedNote>
-          Payment keys are environment secrets on the API server (Coolify) and are never
-          exposed to this console. Rotate them in the deployment environment, not here.
-        </ManagedNote>
-      </Panel>
+        {/* ── General ─────────────────────────────────────────────────── */}
+        <TabsContent value="general" className="mt-5 grid gap-5">
+          <Panel>
+            <PanelHeader
+              title="Store identity"
+              sub="Name, domain and customer contact details used across the storefront, checkout and emails."
+            />
+            <div className="grid gap-4 px-5 py-5 sm:grid-cols-2">
+              <Field label="Store name">
+                <Input
+                  className={inputCls}
+                  value={s.storeName}
+                  onChange={(e) => setDraft({ ...s, storeName: e.target.value })}
+                />
+              </Field>
+              <Field label="Storefront domain">
+                <Input
+                  className={inputCls}
+                  value={s.domain}
+                  onChange={(e) => setDraft({ ...s, domain: e.target.value })}
+                />
+              </Field>
+              <Field label="Currency (ISO code)">
+                <Input
+                  className={inputCls}
+                  maxLength={3}
+                  value={s.currency}
+                  onChange={(e) =>
+                    setDraft({ ...s, currency: e.target.value.toUpperCase() })
+                  }
+                />
+              </Field>
+              <Field label="Returns window (days)">
+                <Input
+                  className={inputCls}
+                  type="number"
+                  min={0}
+                  value={s.returnsWindowDays}
+                  onChange={(e) =>
+                    setDraft({
+                      ...s,
+                      returnsWindowDays: Number(e.target.value) || 0,
+                    })
+                  }
+                />
+              </Field>
+              <Field label="Contact email">
+                <Input
+                  className={inputCls}
+                  value={s.contactEmail}
+                  onChange={(e) =>
+                    setDraft({ ...s, contactEmail: e.target.value })
+                  }
+                />
+              </Field>
+              <Field label="Contact phone">
+                <Input
+                  className={inputCls}
+                  value={s.contactPhone}
+                  onChange={(e) =>
+                    setDraft({ ...s, contactPhone: e.target.value })
+                  }
+                />
+              </Field>
+              <div className="sm:col-span-2">
+                <Field label="Store address">
+                  <Textarea
+                    value={s.address}
+                    onChange={(e) => setDraft({ ...s, address: e.target.value })}
+                    className="rounded-lg bg-white dark:bg-zinc-900"
+                    rows={2}
+                  />
+                </Field>
+              </div>
+            </div>
+            <SaveBar
+              saving={saving}
+              onSave={() =>
+                void save(
+                  {
+                    storeName: s.storeName,
+                    domain: s.domain,
+                    currency: s.currency,
+                    contactEmail: s.contactEmail,
+                    contactPhone: s.contactPhone,
+                    address: s.address,
+                    returnsWindowDays: s.returnsWindowDays,
+                  },
+                  "Store identity saved.",
+                )
+              }
+            />
+          </Panel>
 
-      <Panel className="p-5">
-        <h3 className="flex items-center gap-2 text-[11px] font-bold tracking-[0.16em] text-clay uppercase dark:text-zinc-500">
-          <ServerCog className="size-4" /> Integrations & email
-        </h3>
-        <div className="mt-2 divide-y divide-ink/5 dark:divide-white/5">
-          <InfoRow label="Transactional email" value="Resend (API env)" />
-          <InfoRow label="Order confirmations" value="Sent by the API queue" />
-          <InfoRow label="Sessions" value="Better Auth (database sessions)" />
-          <InfoRow label="Audit logging" value="On — all admin actions" />
-        </div>
-        <ManagedNote>
-          <Mail className="mr-1 inline size-3.5" />
-          Email provider keys live with the API deployment. Every admin mutation in this
-          console is written to the audit log — review it under{" "}
-          <Link href="/admin/administration" className="font-semibold text-bronze-deep hover:underline dark:text-bronze-soft">
-            Administration
-          </Link>
-          .
-        </ManagedNote>
-        <ManagedNote>
-          <Globe className="mr-1 inline size-3.5" />
-          Looking for something that is not here? The handover doc lists the settings
-          endpoints that still need backend implementation (tax rules, shipping zone
-          editor, store profile persistence).
-        </ManagedNote>
-      </Panel>
+          <Panel>
+            <PanelHeader
+              title="Branding"
+              sub="Logo and tagline shown in the header and footer of every page."
+            />
+            <div className="grid gap-4 px-5 py-5">
+              <Field label="Logo image">
+                <ImageField
+                  value={s.branding.logoUrl ?? ""}
+                  onChange={(url) =>
+                    setDraft({ ...s, branding: { ...s.branding, logoUrl: url } })
+                  }
+                />
+              </Field>
+              <Field label="Favicon">
+                <ImageField
+                  value={s.branding.faviconUrl ?? ""}
+                  onChange={(url) =>
+                    setDraft({
+                      ...s,
+                      branding: { ...s.branding, faviconUrl: url },
+                    })
+                  }
+                />
+              </Field>
+              <Field label="Tagline">
+                <Input
+                  className={inputCls}
+                  value={s.branding.tagline ?? ""}
+                  onChange={(e) =>
+                    setDraft({
+                      ...s,
+                      branding: { ...s.branding, tagline: e.target.value },
+                    })
+                  }
+                />
+              </Field>
+            </div>
+            <SaveBar
+              saving={saving}
+              onSave={() => void save({ branding: s.branding }, "Branding saved.")}
+            />
+          </Panel>
+
+          <Panel>
+            <PanelHeader
+              title="Announcement bar"
+              sub="The scrolling strip at the very top of the storefront."
+            />
+            <div className="grid gap-4 px-5 py-5">
+              <label className="flex items-center justify-between text-sm">
+                <span>Show announcement bar</span>
+                <Switch
+                  checked={s.announcementEnabled}
+                  onCheckedChange={(v) =>
+                    setDraft({ ...s, announcementEnabled: v })
+                  }
+                />
+              </label>
+              <div className="grid gap-2">
+                {s.announcements.map((a, i) => (
+                  <div key={i} className="flex items-center gap-2">
+                    <Input
+                      className={inputCls}
+                      value={a}
+                      onChange={(e) => {
+                        const next = [...s.announcements];
+                        next[i] = e.target.value;
+                        setDraft({ ...s, announcements: next });
+                      }}
+                    />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        setDraft({
+                          ...s,
+                          announcements: s.announcements.filter(
+                            (_, j) => j !== i,
+                          ),
+                        })
+                      }
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+                <Button
+                  variant="outline"
+                  className="h-9 w-fit rounded-lg"
+                  onClick={() =>
+                    setDraft({ ...s, announcements: [...s.announcements, ""] })
+                  }
+                >
+                  <Plus className="mr-1.5 h-4 w-4" /> Add announcement
+                </Button>
+              </div>
+            </div>
+            <SaveBar
+              saving={saving}
+              onSave={() =>
+                void save(
+                  {
+                    announcementEnabled: s.announcementEnabled,
+                    announcements: s.announcements.filter((a) => a.trim()),
+                  },
+                  "Announcement bar saved.",
+                )
+              }
+            />
+          </Panel>
+
+          <Panel>
+            <PanelHeader
+              title="Social links & SEO defaults"
+              sub="Social profiles shown in the footer, and the default title/description used by search engines."
+            />
+            <div className="grid gap-4 px-5 py-5 sm:grid-cols-2">
+              {(
+                [
+                  "instagram",
+                  "facebook",
+                  "twitter",
+                  "pinterest",
+                  "tiktok",
+                  "youtube",
+                ] as const
+              ).map((key) => (
+                <Field key={key} label={key[0].toUpperCase() + key.slice(1)}>
+                  <Input
+                    className={inputCls}
+                    placeholder="https://…"
+                    value={s.socialLinks[key] ?? ""}
+                    onChange={(e) =>
+                      setDraft({
+                        ...s,
+                        socialLinks: { ...s.socialLinks, [key]: e.target.value },
+                      })
+                    }
+                  />
+                </Field>
+              ))}
+              <Field label="Default SEO title">
+                <Input
+                  className={inputCls}
+                  value={s.seo.title ?? ""}
+                  onChange={(e) =>
+                    setDraft({ ...s, seo: { ...s.seo, title: e.target.value } })
+                  }
+                />
+              </Field>
+              <Field label="Social share image">
+                <ImageField
+                  value={s.seo.ogImageUrl ?? ""}
+                  onChange={(url) =>
+                    setDraft({ ...s, seo: { ...s.seo, ogImageUrl: url } })
+                  }
+                />
+              </Field>
+              <div className="sm:col-span-2">
+                <Field label="Default SEO description">
+                  <Textarea
+                    value={s.seo.description ?? ""}
+                    onChange={(e) =>
+                      setDraft({
+                        ...s,
+                        seo: { ...s.seo, description: e.target.value },
+                      })
+                    }
+                    className="rounded-lg bg-white dark:bg-zinc-900"
+                    rows={2}
+                  />
+                </Field>
+              </div>
+            </div>
+            <SaveBar
+              saving={saving}
+              onSave={() =>
+                void save(
+                  { socialLinks: s.socialLinks, seo: s.seo },
+                  "Social links & SEO saved.",
+                )
+              }
+            />
+          </Panel>
+        </TabsContent>
+
+        {/* ── Shipping & tax ──────────────────────────────────────────── */}
+        <TabsContent value="shipping" className="mt-5 grid gap-5">
+          <Panel>
+            <PanelHeader
+              title="Tax & free shipping"
+              sub="Applied by the pricing engine to every cart and checkout total."
+            />
+            <div className="grid gap-4 px-5 py-5 sm:grid-cols-2">
+              <Field
+                label="Tax rate (%)"
+                hint="Charged on the after-discount subtotal."
+              >
+                <Input
+                  className={inputCls}
+                  type="number"
+                  min={0}
+                  step="0.1"
+                  value={s.taxRatePercent}
+                  onChange={(e) =>
+                    setDraft({
+                      ...s,
+                      taxRatePercent: Number(e.target.value) || 0,
+                    })
+                  }
+                />
+              </Field>
+              <Field
+                label="Free shipping threshold (USD)"
+                hint="Orders at or above this after-discount amount ship free."
+              >
+                <Input
+                  className={inputCls}
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={s.freeShipThresholdCents / 100}
+                  onChange={(e) =>
+                    setDraft({
+                      ...s,
+                      freeShipThresholdCents:
+                        Math.round(Number(e.target.value) * 100) || 0,
+                    })
+                  }
+                />
+              </Field>
+            </div>
+            <SaveBar
+              saving={saving}
+              onSave={() =>
+                void save(
+                  {
+                    taxRatePercent: s.taxRatePercent,
+                    freeShipThresholdCents: s.freeShipThresholdCents,
+                  },
+                  "Tax & free-shipping rules saved.",
+                )
+              }
+            />
+          </Panel>
+          <ShippingManager />
+        </TabsContent>
+
+        {/* ── Emails ──────────────────────────────────────────────────── */}
+        <TabsContent value="emails" className="mt-5 grid gap-5">
+          <Panel>
+            <PanelHeader
+              title="Transactional emails"
+              sub="Sender identity and notifications. Delivery itself uses the server's configured mail provider (environment), never stored here."
+            />
+            <div className="grid gap-4 px-5 py-5 sm:grid-cols-2">
+              <Field label="Sender name">
+                <Input
+                  className={inputCls}
+                  value={s.email.fromName}
+                  onChange={(e) =>
+                    setDraft({
+                      ...s,
+                      email: { ...s.email, fromName: e.target.value },
+                    })
+                  }
+                />
+              </Field>
+              <Field label="Sender email">
+                <Input
+                  className={inputCls}
+                  placeholder="orders@yourstore.com"
+                  value={s.email.fromEmail}
+                  onChange={(e) =>
+                    setDraft({
+                      ...s,
+                      email: { ...s.email, fromEmail: e.target.value },
+                    })
+                  }
+                />
+              </Field>
+              <Field label="Admin notification email">
+                <Input
+                  className={inputCls}
+                  placeholder="you@yourstore.com"
+                  value={s.email.adminNotifyEmail}
+                  onChange={(e) =>
+                    setDraft({
+                      ...s,
+                      email: { ...s.email, adminNotifyEmail: e.target.value },
+                    })
+                  }
+                />
+              </Field>
+              <label className="flex items-end justify-between pb-1 text-sm">
+                <span>Email me about new orders</span>
+                <Switch
+                  checked={s.email.notifyOnOrder}
+                  onCheckedChange={(v) =>
+                    setDraft({ ...s, email: { ...s.email, notifyOnOrder: v } })
+                  }
+                />
+              </label>
+            </div>
+            <SaveBar
+              saving={saving}
+              onSave={() => void save({ email: s.email }, "Email settings saved.")}
+            />
+          </Panel>
+
+          <Panel>
+            <PanelHeader
+              title="Email subjects"
+              sub="Placeholders: order number, total and store name can be inserted with double curly braces."
+            />
+            <div className="grid gap-4 px-5 py-5">
+              <Field label="Order confirmation">
+                <Input
+                  className={inputCls}
+                  value={s.email.orderConfirmationSubject}
+                  onChange={(e) =>
+                    setDraft({
+                      ...s,
+                      email: {
+                        ...s.email,
+                        orderConfirmationSubject: e.target.value,
+                      },
+                    })
+                  }
+                />
+              </Field>
+              <Field label="Bank payment approved">
+                <Input
+                  className={inputCls}
+                  value={s.email.paymentApprovedSubject}
+                  onChange={(e) =>
+                    setDraft({
+                      ...s,
+                      email: {
+                        ...s.email,
+                        paymentApprovedSubject: e.target.value,
+                      },
+                    })
+                  }
+                />
+              </Field>
+              <Field label="Bank payment rejected">
+                <Input
+                  className={inputCls}
+                  value={s.email.paymentRejectedSubject}
+                  onChange={(e) =>
+                    setDraft({
+                      ...s,
+                      email: {
+                        ...s.email,
+                        paymentRejectedSubject: e.target.value,
+                      },
+                    })
+                  }
+                />
+              </Field>
+            </div>
+            <SaveBar
+              saving={saving}
+              onSave={() => void save({ email: s.email }, "Email subjects saved.")}
+            />
+          </Panel>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

@@ -6,7 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function Newsletter() {
+export function Newsletter({
+  title = "Join the Atelier Circle",
+  text,
+}: { title?: string; text?: string } = {}) {
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -27,15 +30,19 @@ export function Newsletter() {
       <div className="mx-auto w-full max-w-2xl px-4 text-center sm:px-6">
         <p className="kicker text-bronze-deep">The Atelier Circle</p>
         <h2 className="mt-3 font-display text-4xl leading-[1.05] font-medium tracking-tight text-ink sm:text-5xl">
-          Join the Atelier Circle
+          {title}
         </h2>
         <p className="mx-auto mt-4 max-w-md leading-relaxed text-clay">
-          Early access to new collections, atelier stories and 10% off your
-          first order with code{" "}
-          <span className="font-semibold tracking-[0.14em] text-ink">
-            WELCOME10
-          </span>
-          . One considered letter a week — never more.
+          {text ?? (
+            <>
+              Early access to new collections, atelier stories and 10% off your
+              first order with code{" "}
+              <span className="font-semibold tracking-[0.14em] text-ink">
+                WELCOME10
+              </span>
+              . One considered letter a week — never more.
+            </>
+          )}
         </p>
 
         {done ? (

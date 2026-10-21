@@ -1,7 +1,15 @@
 import { TESTIMONIALS } from "@/lib/data/content";
 import { RatingStars } from "@/components/product/RatingStars";
 
-export function Testimonials() {
+export interface TestimonialItem {
+  quote: string;
+  author: string;
+  role: string;
+  rating: number;
+}
+
+export function Testimonials({ items }: { items?: TestimonialItem[] } = {}) {
+  const testimonials = items && items.length > 0 ? items : TESTIMONIALS;
   return (
     <section className="bg-parchment py-20 sm:py-28">
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -18,7 +26,7 @@ export function Testimonials() {
           </h2>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
-          {TESTIMONIALS.map((testimonial) => (
+          {testimonials.map((testimonial) => (
             <figure
               key={`${testimonial.author}-${testimonial.quote.slice(0, 24)}`}
               className="flex flex-col border border-ink/10 bg-cream p-6 sm:p-7"

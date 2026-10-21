@@ -9,7 +9,22 @@ function makeService(cart: unknown) {
   const prisma = {
     order: { findUnique: vi.fn(async () => null) },
     cart: { findUnique: vi.fn(async () => cart) },
-    shippingMethod: { findMany: vi.fn(async () => []) },
+    shippingMethod: {
+      findMany: vi.fn(async () => []),
+      findUnique: vi.fn(async ({ where }: { where: { code: string } }) =>
+        where.code === 'standard' || where.code === 'express'
+          ? {
+              id: 'sm_1',
+              code: where.code,
+              name: 'Standard',
+              priceCents: 1200,
+              etaText: '3-5 business days',
+              zone: 'Nationwide',
+              active: true,
+            }
+          : null,
+      ),
+    },
     $transaction: vi.fn(async () => undefined),
   };
   const payments = {
@@ -80,6 +95,94 @@ describe('CheckoutService guards', () => {
   });
 });
 
+describe('CheckoutService payment methods (settings-driven)', () => {
+  const settingsWith = (payments: unknown) => ({
+    getSettings: vi.fn(async () => ({
+      currency: 'USD',
+      freeShipThresholdCents: 25000,
+      taxRatePercent: 8,
+      payments,
+    })),
+  });
+  const cartWithItem = {
+    id: 'cart_1',
+    couponId: null,
+    coupon: null,
+    items: [
+      {
+        id: 'ci_1',
+        qty: 1,
+        variantId: 'v_1',
+        variant: {
+          id: 'v_1',
+          priceCents: null,
+          size: 'M',
+          colorName: 'Black',
+          product: {
+            id: 'p_1',
+            slug: 'coat',
+            name: 'Coat',
+            priceCents: 5000,
+            images: [],
+          },
+        },
+      },
+    ],
+  };
+
+  it('rejects bank transfer when the admin has it disabled', async () => {
+    const { service } = makeService(null);
+    (service as unknown as { settings: unknown }).settings = settingsWith({
+      cardEnabled: true,
+      bank: { enabled: false },
+      cod: { enabled: true, feeCents: 0, eligibleZones: [] },
+    });
+    await expect(
+      service.checkout(user, 'k', { ...body, paymentMethod: 'bank' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('rejects COD below the configured minimum order value', async () => {
+    const { service } = makeService(cartWithItem);
+    (service as unknown as { settings: unknown }).settings = settingsWith({
+      cardEnabled: true,
+      bank: { enabled: false },
+      cod: {
+        enabled: true,
+        feeCents: 0,
+        minOrderCents: 10000,
+        maxOrderCents: null,
+        eligibleZones: [],
+      },
+    });
+    await expect(
+      service.checkout(user, 'k', { ...body, paymentMethod: 'cod' }),
+    ).rejects.toMatchObject({
+      response: {
+        message: expect.stringContaining('Cash on Delivery is available'),
+      },
+    });
+  });
+
+  it('does not require a payment token for bank or COD orders', async () => {
+    const { service } = makeService(null);
+    (service as unknown as { settings: unknown }).settings = settingsWith({
+      cardEnabled: true,
+      bank: { enabled: true },
+      cod: { enabled: true, feeCents: 0, eligibleZones: [] },
+    });
+    // Empty bag is reached only after the token guard — proving bank/COD
+    // skip the card-token requirement.
+    await expect(
+      service.checkout(user, 'k', {
+        ...body,
+        paymentMethod: 'bank',
+        paymentMethodToken: undefined,
+      }),
+    ).rejects.toMatchObject({ response: { message: 'Your bag is empty.' } });
+  });
+});
+
 describe('computeTotalsFallback (documented pricing rules)', () => {
   it('charges standard shipping below the free-shipping threshold', () => {
     expect(
@@ -89,6 +192,7 @@ describe('computeTotalsFallback (documented pricing rules)', () => {
       discountCents: 0,
       shippingCents: 1200,
       taxCents: 800,
+      codFeeCents: 0,
       totalCents: 12_000,
     });
   });
@@ -118,6 +222,7 @@ describe('computeTotalsFallback (documented pricing rules)', () => {
       discountCents: 0,
       shippingCents: 0,
       taxCents: 0,
+      codFeeCents: 0,
       totalCents: 0,
     });
   });

@@ -4,11 +4,6 @@ import Link from "next/link";
 import { ArrowRight, Globe, HandHeart, Leaf, Recycle } from "lucide-react";
 import { SITE_IMAGES } from "@/lib/data/content";
 
-export const metadata: Metadata = {
-  title: "Our Story",
-  description:
-    "VELORA makes a permanent collection of considered clothing from natural fibres — finished by hand, repaired for life, and never chased by seasons.",
-};
 
 const VALUES = [
   {
@@ -63,7 +58,7 @@ const TIMELINE = [
   },
 ];
 
-export default function AboutPage() {
+function AboutPageStatic() {
   return (
     <div>
       <section className="relative overflow-hidden bg-ink text-ivory">
@@ -192,4 +187,23 @@ export default function AboutPage() {
       </section>
     </div>
   );
+}
+
+import { fetchContentPage } from "@/lib/services/storefront";
+import { CmsPageView } from "@/components/CmsPageView";
+
+export const revalidate = 60;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const page = await fetchContentPage("about");
+  return {
+    title: page?.seoTitle ?? page?.title ?? "About",
+    description: page?.seoDescription ?? "The VELORA story.",
+  };
+}
+
+export default async function AboutPage() {
+  const page = await fetchContentPage("about");
+  if (page) return <CmsPageView page={page} />;
+  return <AboutPageStatic />;
 }

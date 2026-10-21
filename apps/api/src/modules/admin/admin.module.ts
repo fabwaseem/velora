@@ -4,6 +4,7 @@ import { CatalogModule } from '../catalog/catalog.module.js';
 import { OrdersModule } from '../orders/orders.module.js';
 import { PaymentsModule } from '../payments/payments.module.js';
 import { ReviewsModule } from '../reviews/reviews.module.js';
+import { StorefrontModule } from '../storefront/storefront.module.js';
 import { AdminController } from './admin.controller.js';
 import { AdminService } from './admin.service.js';
 
@@ -14,7 +15,13 @@ import { AdminService } from './admin.service.js';
  * order-status changes keep flowing through OrdersService.
  */
 @Module({
-  imports: [CatalogModule, OrdersModule, ReviewsModule, PaymentsModule],
+  imports: [
+    CatalogModule,
+    OrdersModule,
+    ReviewsModule,
+    PaymentsModule,
+    StorefrontModule,
+  ],
   controllers: [AdminController],
   providers: [AdminService],
   exports: [AdminService],

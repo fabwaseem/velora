@@ -1,6 +1,7 @@
 "use client";
 
 import { use } from "react";
+import { PaymentInfoPanel } from "@/components/orders/PaymentInfoPanel";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, PackageSearch, Printer, ShoppingBag } from "lucide-react";
@@ -100,6 +101,8 @@ export default function AccountOrderDetailPage({
           <span className="font-semibold text-ink">{order.trackingNo}</span>
         </p>
       </div>
+
+      <PaymentInfoPanel orderNumber={id} />
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="border border-ink/10 bg-cream">

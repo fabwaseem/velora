@@ -21,13 +21,33 @@ const VALUES = [
   },
 ];
 
-export function BrandStory() {
+export interface BrandStoryProps {
+  kicker?: string;
+  title?: string;
+  text?: string;
+  image?: string;
+  ctaLabel?: string;
+  ctaHref?: string;
+}
+
+const DEFAULT_TEXT =
+  "VELORA began with a simple frustration: wardrobes full of clothes and nothing worth keeping. So we make fewer pieces, from better cloth, with the patience fast fashion forgot — silhouettes that outlast trends and construction that outlasts wear.\n\nEvery design is prototyped, worn, washed and worn again by our own atelier before it earns a place in the collection. If it does not improve with age, it does not leave the house.";
+
+export function BrandStory({
+  kicker = "The House",
+  title = "Considered, not seasonal.",
+  text = DEFAULT_TEXT,
+  image,
+  ctaLabel = "Our story",
+  ctaHref = "/about",
+}: BrandStoryProps = {}) {
+  const paragraphs = text.split(/\n\s*\n/).filter(Boolean);
   return (
     <section className="bg-cream py-20 sm:py-28">
       <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:px-8">
         <div className="relative aspect-[4/5] w-full overflow-hidden bg-linen sm:aspect-[5/4] lg:aspect-[4/5]">
           <Image
-            src={SITE_IMAGES.brandStory}
+            src={image || SITE_IMAGES.brandStory}
             alt="Inside the VELORA atelier, garments being finished by hand"
             fill
             sizes="(min-width: 1024px) 50vw, 100vw"
@@ -40,22 +60,16 @@ export function BrandStory() {
             <span aria-hidden="true" className="mx-2 text-bronze">
               —
             </span>
-            The House
+            {kicker}
           </p>
           <h2 className="mt-3 font-display text-4xl leading-[1.05] font-medium tracking-tight text-ink sm:text-5xl">
-            Considered, not seasonal.
+            {title}
           </h2>
-          <p className="mt-6 leading-relaxed text-clay">
-            VELORA began with a simple frustration: wardrobes full of clothes
-            and nothing worth keeping. So we make fewer pieces, from better
-            cloth, with the patience fast fashion forgot — silhouettes that
-            outlast trends and construction that outlasts wear.
-          </p>
-          <p className="mt-4 leading-relaxed text-clay">
-            Every design is prototyped, worn, washed and worn again by our own
-            atelier before it earns a place in the collection. If it does not
-            improve with age, it does not leave the house.
-          </p>
+          {paragraphs.map((para, i) => (
+            <p key={i} className={i === 0 ? "mt-6 leading-relaxed text-clay" : "mt-4 leading-relaxed text-clay"}>
+              {para}
+            </p>
+          ))}
           <ul className="mt-9 space-y-6">
             {VALUES.map((value) => (
               <li key={value.title} className="flex gap-4">
@@ -74,10 +88,10 @@ export function BrandStory() {
             ))}
           </ul>
           <Link
-            href="/about"
+            href={ctaHref}
             className="group mt-10 inline-flex items-center gap-2 border-b border-ink/20 pb-1 text-sm font-semibold text-ink transition-colors hover:border-bronze hover:text-bronze-deep"
           >
-            Our story
+            {ctaLabel}
             <ArrowRight
               className="size-4 transition-transform group-hover:translate-x-0.5"
               aria-hidden="true"

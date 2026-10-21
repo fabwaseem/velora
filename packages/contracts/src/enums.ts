@@ -19,10 +19,12 @@ export const ORDER_STATUSES = OrderStatusSchema.options;
 /** Lifecycle of a payment intent / charge. */
 export const PaymentStatusSchema = z.enum([
   "PENDING",
+  "AWAITING_VERIFICATION",
   "AUTHORIZED",
   "CAPTURED",
   "SUCCEEDED",
   "FAILED",
+  "REJECTED",
   "REFUNDED",
   "PARTIALLY_REFUNDED",
 ]);

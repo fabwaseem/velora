@@ -29,6 +29,12 @@ import type {
   PaymentStatus,
 } from '../../generated/prisma/client.js';
 import { CatalogService } from '../catalog/catalog.service.js';
+import { SettingsService } from '../storefront/settings.service.js';
+import { NotificationsService } from '../storefront/notifications.service.js';
+import {
+  ReviewPaymentSchema,
+  UpsertShippingMethodSchema,
+} from '@repo/contracts';
 import {
   buildListResponse,
   type ListResponse,
@@ -402,6 +408,8 @@ export class AdminService {
     @Optional() private readonly ordersService?: OrdersService,
     @Optional() private readonly reviewsService?: ReviewsService,
     @Optional() private readonly paymentsService?: PaymentsService,
+    @Optional() private readonly settings?: SettingsService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   private async audit(
@@ -1902,4 +1910,215 @@ export class AdminService {
       limit,
     );
   }
+
+  /* ── Shipping methods ─────────────────────────────────────────────── */
+
+  async listShippingMethodsAdmin() {
+    const rows = await this.prisma.shippingMethod.findMany({
+      orderBy: { priceCents: 'asc' },
+    });
+    return rows.map((m) => ({
+      id: m.id,
+      code: m.code,
+      name: m.name,
+      priceCents: m.priceCents,
+      etaText: m.etaText,
+      zone: m.zone,
+      active: m.active,
+    }));
+  }
+
+  async createShippingMethod(actor: AdminActor, body: unknown) {
+    const input = parseWith(UpsertShippingMethodSchema, body);
+    const existing = await this.prisma.shippingMethod.findUnique({
+      where: { code: input.code },
+    });
+    if (existing) {
+      throw new ConflictException(
+        `A shipping method with code '${input.code}' already exists.`,
+      );
+    }
+    const row = await this.prisma.shippingMethod.create({ data: input });
+    await this.audit(actor, 'admin.shipping.create', 'ShippingMethod', row.id, {
+      code: row.code,
+    });
+    await this.invalidate();
+    return row;
+  }
+
+  async updateShippingMethod(actor: AdminActor, id: string, body: unknown) {
+    const input = parseWith(UpsertShippingMethodSchema, body);
+    const existing = await this.prisma.shippingMethod.findUnique({
+      where: { id },
+    });
+    if (!existing) throw new NotFoundException('Shipping method not found.');
+    if (input.code !== existing.code) {
+      const clash = await this.prisma.shippingMethod.findUnique({
+        where: { code: input.code },
+      });
+      if (clash) {
+        throw new ConflictException(
+          `A shipping method with code '${input.code}' already exists.`,
+        );
+      }
+    }
+    const row = await this.prisma.shippingMethod.update({
+      where: { id },
+      data: input,
+    });
+    await this.audit(actor, 'admin.shipping.update', 'ShippingMethod', id, {
+      code: row.code,
+    });
+    await this.invalidate();
+    return row;
+  }
+
+  async deleteShippingMethod(actor: AdminActor, id: string) {
+    const existing = await this.prisma.shippingMethod.findUnique({
+      where: { id },
+    });
+    if (!existing) throw new NotFoundException('Shipping method not found.');
+    await this.prisma.shippingMethod.delete({ where: { id } });
+    await this.audit(actor, 'admin.shipping.delete', 'ShippingMethod', id, {
+      code: existing.code,
+    });
+    await this.invalidate();
+    return { id, deleted: true };
+  }
+
+  /* ── Bank-transfer payment review ─────────────────────────────────── */
+
+  /**
+   * Approve or reject a bank-transfer payment. Approval is the ONLY path
+   * that settles a bank order: it marks the payment SUCCEEDED and moves
+   * the order PENDING_PAYMENT → PAID through OrdersService. Uploading a
+   * proof never pays an order by itself. Rejection keeps the order in
+   * PENDING_PAYMENT so the customer can upload a corrected proof.
+   */
+  async reviewBankPayment(
+    actor: AdminActor,
+    orderNumber: string,
+    approve: boolean,
+    body: unknown,
+  ) {
+    if (!this.ordersService) {
+      throw new BadRequestException('Orders service is unavailable.');
+    }
+    const { note } = parseWith(ReviewPaymentSchema, body ?? {});
+    if (!approve && !note?.trim()) {
+      throw new BadRequestException(
+        'A note is required when rejecting a payment — the customer sees it.',
+      );
+    }
+    const order = await this.prisma.order.findUnique({
+      where: { orderNumber },
+      include: { payments: true, paymentProof: true },
+    });
+    if (!order) throw new NotFoundException('Order not found.');
+    const payment = order.payments.find((p) => p.provider === 'bank');
+    if (!payment || order.paymentMethod !== 'bank') {
+      throw new BadRequestException(
+        'This order was not placed with Direct Bank Deposit.',
+      );
+    }
+    if (payment.status !== 'AWAITING_VERIFICATION') {
+      throw new BadRequestException(
+        `Payment is ${payment.status.toLowerCase()} and cannot be reviewed.`,
+      );
+    }
+    if (approve && this.settings) {
+      const settings = await this.settings.getSettings();
+      if (settings.payments.bank.requireProof && !order.paymentProof) {
+        throw new BadRequestException(
+          'This payment cannot be approved before the customer uploads a payment proof.',
+        );
+      }
+    }
+
+    const meta = {
+      ...((payment.metadata ?? {}) as Record<string, unknown>),
+      reviewNote: note?.trim() || null,
+      reviewedBy: actor.email ?? actor.id,
+      reviewedAt: new Date().toISOString(),
+    };
+
+    if (approve) {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.payment.update({
+          where: { id: payment.id },
+          data: { status: 'SUCCEEDED', metadata: meta },
+        });
+        await tx.order.update({
+          where: { id: order.id },
+          data: { paymentStatus: 'SUCCEEDED' },
+        });
+      });
+      await this.audit(actor, 'admin.payment.approve', 'Order', order.id, {
+        orderNumber,
+      });
+      const updated = await this.ordersService.transition(
+        order.id,
+        'PAID',
+        { id: actor.id, email: actor.email },
+        { note: 'Bank transfer verified' },
+      );
+      void this.notifications
+        ?.paymentReviewed(
+          {
+            orderNumber,
+            email: order.email,
+            totalCents: order.totalCents,
+            paymentMethod: 'bank',
+          },
+          true,
+          note,
+        )
+        .catch(() => undefined);
+      return updated;
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.payment.update({
+        where: { id: payment.id },
+        data: { status: 'REJECTED', metadata: meta },
+      });
+      await tx.order.update({
+        where: { id: order.id },
+        data: { paymentStatus: 'REJECTED' },
+      });
+    });
+    await this.audit(actor, 'admin.payment.reject', 'Order', order.id, {
+      orderNumber,
+      note: note?.trim(),
+    });
+    void this.notifications
+      ?.paymentReviewed(
+        {
+          orderNumber,
+          email: order.email,
+          totalCents: order.totalCents,
+          paymentMethod: 'bank',
+        },
+        false,
+        note,
+      )
+      .catch(() => undefined);
+    return this.getOrderAdmin(orderNumber);
+  }
+
+  /** Raw payment proof for the admin download endpoint (admins only —
+   *  this service is only reachable through the ADMIN-guarded controller). */
+  async getOrderProof(orderNumber: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { orderNumber },
+      select: { id: true },
+    });
+    if (!order) throw new NotFoundException('Order not found.');
+    const proof = await this.prisma.paymentProof.findUnique({
+      where: { orderId: order.id },
+    });
+    if (!proof) throw new NotFoundException('No payment proof uploaded.');
+    return proof;
+  }
+
 }

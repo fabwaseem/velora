@@ -8,7 +8,9 @@ import {
   Boxes,
   ChevronRight,
   ExternalLink,
+  CreditCard,
   LayoutDashboard,
+  LayoutTemplate,
   LogOut,
   Menu,
   Moon,
@@ -76,6 +78,8 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     title: "Store",
     items: [
       { label: "Catalog", href: "/admin/catalog", icon: Tags },
+      { label: "Storefront", href: "/admin/storefront", icon: LayoutTemplate },
+      { label: "Payments", href: "/admin/settings/payments", icon: CreditCard },
       { label: "Settings", href: "/admin/settings", icon: Settings },
       { label: "Administration", href: "/admin/administration", icon: ShieldCheck },
     ],
@@ -94,6 +98,8 @@ const PAGE_TITLES: Record<string, string> = {
   "/admin/analytics": "Analytics",
   "/admin/catalog": "Catalog",
   "/admin/settings": "Settings",
+  "/admin/settings/payments": "Payment Methods",
+  "/admin/storefront": "Storefront",
   "/admin/administration": "Administration",
 };
 

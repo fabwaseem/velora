@@ -1,5 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import type { ShippingMethodCode } from '@repo/contracts';
+
+import { PrismaService } from '../../infra/prisma/prisma.service.js';
+import { SettingsService } from '../storefront/settings.service.js';
 
 /**
  * Pricing rules — integer cents everywhere, replicating the Phase 1
@@ -56,33 +59,82 @@ export function shippingForCents(
     : STANDARD_SHIPPING_CENTS;
 }
 
+/** Pure totals math with explicit rules — the single source of truth used
+ *  by both the DB-backed service below and unit tests. */
+export function computeTotalsWithRules(input: {
+  subtotalCents: number;
+  discountCents?: number;
+  shippingPriceCents: number;
+  freeShipThresholdCents: number;
+  taxRatePercent: number;
+  codFeeCents?: number;
+}): CheckoutTotals & { codFeeCents: number } {
+  const subtotalCents = Math.max(0, Math.trunc(input.subtotalCents) || 0);
+  const discountCents = Math.min(
+    subtotalCents,
+    Math.max(0, Math.trunc(input.discountCents ?? 0) || 0),
+  );
+  const afterDiscountCents = subtotalCents - discountCents;
+  const codFeeCents = Math.max(0, Math.trunc(input.codFeeCents ?? 0) || 0);
+  let shippingCents = 0;
+  if (subtotalCents > 0 && afterDiscountCents < input.freeShipThresholdCents) {
+    shippingCents = Math.max(0, Math.trunc(input.shippingPriceCents) || 0);
+  }
+  const taxCents = Math.round(
+    afterDiscountCents * (input.taxRatePercent / 100),
+  );
+  return {
+    subtotalCents,
+    discountCents,
+    shippingCents,
+    taxCents,
+    codFeeCents,
+    totalCents: afterDiscountCents + shippingCents + taxCents + codFeeCents,
+  };
+}
+
+/**
+ * DB-backed pricing: shipping prices come from the ShippingMethod table
+ * and the tax rate / free-shipping threshold from StoreSettings — all
+ * admin-managed. Falls back to the historical constants when the settings
+ * service is not wired (unit tests) or a method code is unknown.
+ */
 @Injectable()
 export class PricingService {
+  constructor(
+    @Optional() private readonly prisma?: PrismaService,
+    @Optional() private readonly settings?: SettingsService,
+  ) {}
+
   /** Coupon discount for a subtotal at `percentOff`. */
   discountFor(subtotalCents: number, percentOff: number): number {
     return discountFor(subtotalCents, percentOff);
   }
 
-  computeTotals(input: ComputeTotalsInput): CheckoutTotals {
-    const subtotalCents = Math.max(0, Math.trunc(input.subtotalCents) || 0);
-    const discountCents = Math.min(
-      subtotalCents,
-      Math.max(0, Math.trunc(input.discountCents ?? 0) || 0),
-    );
-    const afterDiscountCents = subtotalCents - discountCents;
-    const shippingCents = shippingForCents(
-      subtotalCents,
-      afterDiscountCents,
-      input.shippingMethodCode ?? 'standard',
-    );
-    const taxCents = Math.round(afterDiscountCents * TAX_RATE);
-    const totalCents = afterDiscountCents + shippingCents + taxCents;
-    return {
-      subtotalCents,
-      discountCents,
-      shippingCents,
-      taxCents,
-      totalCents,
-    };
+  async computeTotals(
+    input: ComputeTotalsInput & { codFeeCents?: number },
+  ): Promise<CheckoutTotals & { codFeeCents: number }> {
+    const code = input.shippingMethodCode ?? 'standard';
+    let shippingPriceCents =
+      code === 'express' ? EXPRESS_SHIPPING_CENTS : STANDARD_SHIPPING_CENTS;
+    let freeShipThresholdCents = FREE_SHIPPING_THRESHOLD_CENTS;
+    let taxRatePercent = TAX_RATE * 100;
+    if (this.prisma && this.settings) {
+      const [method, settings] = await Promise.all([
+        this.prisma.shippingMethod.findUnique({ where: { code } }),
+        this.settings.getSettings(),
+      ]);
+      if (method && method.active) shippingPriceCents = method.priceCents;
+      freeShipThresholdCents = settings.freeShipThresholdCents;
+      taxRatePercent = settings.taxRatePercent;
+    }
+    return computeTotalsWithRules({
+      subtotalCents: input.subtotalCents,
+      discountCents: input.discountCents,
+      shippingPriceCents,
+      freeShipThresholdCents,
+      taxRatePercent,
+      codFeeCents: input.codFeeCents,
+    });
   }
 }

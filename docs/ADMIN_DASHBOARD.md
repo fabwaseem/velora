@@ -36,7 +36,9 @@ role-guarded admin surface.
 | `/admin/catalog` | Categories / collections / brands CRUD | `/admin/categories`, `/admin/collections`, `/admin/brands` |
 | `/admin/reviews` | Moderation queue (pending default), approve/reject | `GET /admin/reviews`, `POST …/approve`, `…/reject` |
 | `/admin/analytics` | Revenue trend w/ range comparison, return rate, top products, CSV export | reports + stats endpoints |
-| `/admin/settings` | Store profile summary, live shipping methods from checkout API, payments/integrations status | `GET /checkout/shipping-methods` |
+| `/admin/settings` | Fully editable store settings: identity, branding (logo/favicon uploads), announcement bar, socials, SEO defaults, tax rate, free-shipping threshold, email sender + subjects, shipping-method CRUD — all persisted and driving the live storefront | `GET/PUT /admin/settings`, `/admin/shipping-methods` |
+| `/admin/settings/payments` | Payment methods: card toggle, Direct Bank Deposit config (bank details, instructions, proof requirement), Cash on Delivery config (fee, min/max, zones) — both work end-to-end in checkout without Stripe credentials | `GET/PUT /admin/settings`, `GET /checkout/payment-methods` |
+| `/admin/storefront` | Storefront CMS: content pages (about/FAQ/support/policies) with markdown-lite editor + preview, homepage sections (add/edit/reorder/enable per type: hero, promo, featured, collections, bestsellers, testimonials, trust badges, newsletter, custom), media library with uploads | `/admin/content-pages`, `/admin/home-sections`, `/admin/media` |
 | `/admin/administration` | Admin users, your profile, full audit log with entity filter | customers + `GET /admin/audit-log` |
 
 Shared building blocks: `components/admin/` (shell with ⌘K command palette
@@ -45,34 +47,57 @@ SVG charts, stat cards, status badges, confirm dialogs, `useAdminQuery`).
 
 ## Backend gaps (endpoints/capabilities still to implement)
 
-1. **Store settings persistence** — no endpoints to edit store profile, tax
-   rules, currencies, or shipping zones/rates. Settings page is read-only
-   (live shipping methods) + environment notes until a settings module
-   (likely a `Setting` model + migration) exists.
-2. **Admin notifications** — a `Notification` model exists but there are no
+1. **Admin notifications** — a `Notification` model exists but there are no
    admin list/read endpoints; no in-console notification centre yet (sidebar
    badges cover pending reviews + low stock).
-3. **Customer address book (admin view)** — no endpoint returns a customer's
+2. **Customer address book (admin view)** — no endpoint returns a customer's
    saved addresses; the UI uses per-order address snapshots instead.
-4. **Server-side sorting & product status filter** — admin list endpoints
+3. **Server-side sorting & product status filter** — admin list endpoints
    paginate/search but accept no `sort`/`active` params; the table sorts the
    loaded page client-side. Bulk actions loop per item (no bulk endpoint).
-5. **Inventory movement history view** — adjustments are recorded
+4. **Inventory movement history view** — adjustments are recorded
    (`InventoryMovement`) and audit-logged, but no admin endpoint lists
    movements per variant for a history screen.
-6. **Direct image upload** — product images are attached by URL; the storage
-   infra exists but no admin upload endpoint is wired to the editor.
-7. **Richer promotions** — coupons are percent-off only (data model); no
-   fixed-amount/BOGO rules, banner or announcement scheduling endpoints.
-   Featured merchandising is handled via collections + product assignment.
-8. **Deeper reports** — no dedicated customer/refund/inventory report
+5. **Product-editor image upload** — a media library + upload endpoint now
+   exists (`/admin/media`, used by Settings branding and the Storefront CMS);
+   the product editor still attaches images by URL.
+6. **Richer promotions** — coupons are percent-off only (data model); no
+   fixed-amount/BOGO rules. Announcement/promo content is CMS-managed.
+7. **Deeper reports** — no dedicated customer/refund/inventory report
    endpoints or scheduled exports; Analytics derives from revenue +
    top-products + status aggregates.
-9. **Order sub-resources** — no admin endpoints exposing payment attempts or
+8. **Order sub-resources** — no admin endpoints exposing payment attempts or
    shipment event streams on the order detail screen (workflow actions —
-   transition/return/refund — are fully covered).
-10. **Granular RBAC** — roles are `CUSTOMER`/`ADMIN` only; per-module
-    permissions would need schema + guard changes.
+   transition/return/refund — are fully covered; bank-transfer proof review
+   lives on the order detail Payment panel).
+9. **Granular RBAC** — roles are `CUSTOMER`/`ADMIN` only; per-module
+   permissions would need schema + guard changes.
+
+## Storefront management (settings / CMS / payments)
+
+- **Settings** live in a singleton `StoreSettings` row; writes are validated
+  against the shared zod contracts (`@repo/contracts` `storefront.ts`),
+  audit-logged (`admin.settings.update`), and invalidate the Redis settings
+  cache immediately. The public endpoint `GET /storefront/settings` exposes
+  only storefront-safe fields — payments and email internals are never
+  returned; bank details are served only via `GET /checkout/payment-methods`
+  to shoppers actively checking out. Secrets stay in env vars.
+- **CMS**: `ContentPage` (markdown-lite body) + ordered `HomeSection` rows
+  drive `/about`, `/faq`, `/support`, `/pages/[slug]`, `/policies/[slug]`
+  and the homepage. The storefront falls back to the built-in copy when the
+  API is unreachable, so the site never renders blank.
+- **Payments**: checkout branches on `paymentMethod`. Bank transfer orders
+  sit in `PENDING_PAYMENT` with payment `AWAITING_VERIFICATION`; uploading a
+  proof never pays an order — only an admin approval (order detail →
+  Payment panel) marks it `SUCCEEDED` and moves the order to `PAID`.
+  Rejection requires a note. COD orders collect at delivery, carry the
+  configured fee, and may move `PENDING_PAYMENT → PROCESSING` directly;
+  delivery settles the COD payment. Proof files are stored privately in
+  Postgres and served only to the order owner or an admin.
+- Migration: `20261021123000_storefront_management` (apply before deploying
+  the API; migrations are not auto-applied on deploy).
+- End-to-end coverage: `npm run smoke:storefront` (live) plus API specs for
+  settings, checkout payment branches, and pricing rules.
 
 ## Operations note
 

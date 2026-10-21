@@ -7,10 +7,16 @@ import {
   Post,
   Query,
   Req,
+  Res,
   UnauthorizedException,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { AllowAnonymous, Session } from '@thallesp/nestjs-better-auth';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
+
+import type { UploadedFileLike } from '../../common/upload.js';
 
 import {
   extractAuthUser,
@@ -76,6 +82,39 @@ export class OrdersController {
   ) {
     const user = this.requireUser(session, req);
     return this.orders.requestReturn(orderNumber, user, body);
+  }
+
+  /** Upload a bank-transfer payment proof (owner only). */
+  @Post(':orderNumber/payment-proof')
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: 6 * 1024 * 1024 } }),
+  )
+  async uploadProof(
+    @Session() session: unknown,
+    @Req() req: Request,
+    @Param('orderNumber') orderNumber: string,
+    @UploadedFile() file: UploadedFileLike,
+  ) {
+    const user = this.requireUser(session, req);
+    return this.orders.uploadPaymentProof(orderNumber, user, file);
+  }
+
+  /** Download the uploaded proof (owner or admin only — never public). */
+  @Get(':orderNumber/payment-proof')
+  async downloadProof(
+    @Session() session: unknown,
+    @Req() req: Request,
+    @Param('orderNumber') orderNumber: string,
+    @Res() res: Response,
+  ) {
+    const user = this.requireUser(session, req);
+    const proof = await this.orders.getPaymentProof(orderNumber, user);
+    res.setHeader('Content-Type', proof.mimeType);
+    res.setHeader(
+      'Content-Disposition',
+      `inline; filename="${proof.fileName.replace(/"/g, '')}"`,
+    );
+    res.send(Buffer.from(proof.bytes));
   }
 
   @AllowAnonymous()

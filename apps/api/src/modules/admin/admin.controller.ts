@@ -8,9 +8,10 @@ import {
   Post,
   Query,
   Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 
 import {
   CurrentUser,
@@ -300,6 +301,88 @@ export class AdminController {
     @Body() body: unknown,
   ) {
     return this.admin.transitionOrder(this.actor(user, req), orderNumber, body);
+  }
+
+  /* ── Shipping methods ────────────────────────────────────────────── */
+
+  @Get('shipping-methods')
+  shippingMethods() {
+    return this.admin.listShippingMethodsAdmin();
+  }
+
+  @Post('shipping-methods')
+  createShippingMethod(
+    @CurrentUser() user: SessionUser | null,
+    @Req() req: Request,
+    @Body() body: unknown,
+  ) {
+    return this.admin.createShippingMethod(this.actor(user, req), body);
+  }
+
+  @Patch('shipping-methods/:id')
+  updateShippingMethod(
+    @CurrentUser() user: SessionUser | null,
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    return this.admin.updateShippingMethod(this.actor(user, req), id, body);
+  }
+
+  @Delete('shipping-methods/:id')
+  deleteShippingMethod(
+    @CurrentUser() user: SessionUser | null,
+    @Req() req: Request,
+    @Param('id') id: string,
+  ) {
+    return this.admin.deleteShippingMethod(this.actor(user, req), id);
+  }
+
+  /* ── Bank-transfer payment review ────────────────────────────────── */
+
+  @Post('orders/:orderNumber/payment/approve')
+  approvePayment(
+    @CurrentUser() user: SessionUser | null,
+    @Req() req: Request,
+    @Param('orderNumber') orderNumber: string,
+    @Body() body: unknown,
+  ) {
+    return this.admin.reviewBankPayment(
+      this.actor(user, req),
+      orderNumber,
+      true,
+      body,
+    );
+  }
+
+  @Post('orders/:orderNumber/payment/reject')
+  rejectPayment(
+    @CurrentUser() user: SessionUser | null,
+    @Req() req: Request,
+    @Param('orderNumber') orderNumber: string,
+    @Body() body: unknown,
+  ) {
+    return this.admin.reviewBankPayment(
+      this.actor(user, req),
+      orderNumber,
+      false,
+      body,
+    );
+  }
+
+  /** Payment proof download — admins only, never public. */
+  @Get('orders/:orderNumber/payment-proof')
+  async orderProof(
+    @Param('orderNumber') orderNumber: string,
+    @Res() res: Response,
+  ) {
+    const proof = await this.admin.getOrderProof(orderNumber);
+    res.setHeader('Content-Type', proof.mimeType);
+    res.setHeader(
+      'Content-Disposition',
+      `inline; filename="${proof.fileName.replace(/"/g, '')}"`,
+    );
+    res.send(Buffer.from(proof.bytes));
   }
 
   @Post('orders/:orderNumber/complete-return')

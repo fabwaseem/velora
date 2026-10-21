@@ -6,4 +6,5 @@ export * from "./cart.js";
 export * from "./orders.js";
 export * from "./account.js";
 export * from "./admin.js";
+export * from "./storefront.js";
 export * from "./errors.js";

@@ -13,6 +13,11 @@ import { randomBytes } from 'node:crypto';
 import type { OrderDto } from '@repo/contracts';
 
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
+import {
+  assertValidUpload,
+  PROOF_MIME_TYPES,
+  type UploadedFileLike,
+} from '../../common/upload.js';
 import { QueueService } from '../../infra/queue/queue.service.js';
 import { AuditService } from '../../infra/audit/audit.service.js';
 import { Prisma } from '../../generated/prisma/client.js';
@@ -110,6 +115,16 @@ import { releaseReservations } from './stock-reservations.js';
 export const ORDER_INCLUDE = {
   items: true,
   shipment: true,
+  payments: { orderBy: { createdAt: 'asc' as const } },
+  paymentProof: {
+    select: {
+      id: true,
+      fileName: true,
+      mimeType: true,
+      sizeBytes: true,
+      updatedAt: true,
+    },
+  },
   statusHistory: { orderBy: { createdAt: 'asc' as const } },
 } satisfies Prisma.OrderInclude;
 
@@ -154,6 +169,34 @@ export function toOrderDto(order: OrderRecord): OrderDto {
       phone: str(snapshot.phone),
     },
     ...(order.couponCode ? { promoCode: order.couponCode } : {}),
+    paymentMethod: order.paymentMethod ?? 'card',
+    codFeeCents: order.codFeeCents ?? 0,
+    ...(() => {
+      const payments = (order.payments ?? []) as {
+        provider: string;
+        status: string;
+        metadata?: unknown;
+      }[];
+      const primary = payments[payments.length - 1];
+      if (!primary) return {};
+      const meta =
+        primary.metadata && typeof primary.metadata === 'object'
+          ? (primary.metadata as Record<string, unknown>)
+          : {};
+      return {
+        paymentSummary: {
+          provider: primary.provider,
+          status: primary.status,
+          ...(typeof meta.reference === 'string' && meta.reference
+            ? { reference: meta.reference }
+            : {}),
+          ...(typeof meta.reviewNote === 'string' && meta.reviewNote
+            ? { reviewNote: meta.reviewNote }
+            : {}),
+          proofUploaded: Boolean(order.paymentProof),
+        },
+      };
+    })(),
     ...(order.shipment?.carrier ? { carrier: order.shipment.carrier } : {}),
     ...(order.shipment?.trackingNo
       ? { trackingNo: order.shipment.trackingNo }
@@ -333,7 +376,13 @@ export class OrdersService {
     if (!order) throw new NotFoundException('Order not found.');
 
     const from = order.status;
-    if (!canTransition(from, to)) {
+    // COD orders are confirmed without an online payment: they may move
+    // PENDING_PAYMENT → PROCESSING directly (cash is collected on delivery).
+    const codShortcut =
+      order.paymentMethod === 'cod' &&
+      from === 'PENDING_PAYMENT' &&
+      to === 'PROCESSING';
+    if (!canTransition(from, to) && !codShortcut) {
       throw new BadRequestException(
         `Cannot transition order from ${from} to ${to}.`,
       );
@@ -372,6 +421,18 @@ export class OrdersService {
             status: 'shipped',
             description: `Shipped via ${carrier} (${trackingNo})`,
           },
+        });
+      }
+
+      if (to === 'DELIVERED' && order.paymentMethod === 'cod') {
+        // Cash collected by the courier — settle the COD payment.
+        await tx.payment.updateMany({
+          where: { orderId, provider: 'cod' },
+          data: { status: 'SUCCEEDED' },
+        });
+        await tx.order.update({
+          where: { id: orderId },
+          data: { paymentStatus: 'SUCCEEDED' },
         });
       }
 
@@ -671,6 +732,75 @@ export class OrdersService {
   }
 
   /* ── Internals ──────────────────────────────────────────────────────── */
+
+  /**
+   * Upload (or replace) the bank-transfer proof for an order. Only the
+   * order's owner (or an admin) may do this, only for bank orders still
+   * awaiting payment. Uploading proof NEVER marks the order paid — it
+   * moves the payment to AWAITING_VERIFICATION for admin review.
+   */
+  async uploadPaymentProof(
+    orderNumber: string,
+    user: AuthUser,
+    file: UploadedFileLike | undefined,
+  ) {
+    const order = await this.findOwnedOrder(orderNumber, user);
+    if (order.paymentMethod !== 'bank') {
+      throw new BadRequestException(
+        'Payment proof upload is only available for bank transfer orders.',
+      );
+    }
+    if (order.status !== 'PENDING_PAYMENT') {
+      throw new BadRequestException(
+        'This order is no longer awaiting payment.',
+      );
+    }
+    const valid = assertValidUpload(file, PROOF_MIME_TYPES);
+    const proof = await this.prisma.paymentProof.upsert({
+      where: { orderId: order.id },
+      create: {
+        orderId: order.id,
+        fileName: valid.originalname.slice(0, 200),
+        mimeType: valid.mimetype,
+        sizeBytes: valid.size,
+        bytes: new Uint8Array(valid.buffer),
+        uploadedById: user.id,
+      },
+      update: {
+        fileName: valid.originalname.slice(0, 200),
+        mimeType: valid.mimetype,
+        sizeBytes: valid.size,
+        bytes: new Uint8Array(valid.buffer),
+        uploadedById: user.id,
+      },
+    });
+    await this.prisma.payment.updateMany({
+      where: { orderId: order.id, provider: 'bank' },
+      data: { status: 'AWAITING_VERIFICATION' },
+    });
+    await this.prisma.order.update({
+      where: { id: order.id },
+      data: { paymentStatus: 'AWAITING_VERIFICATION' },
+    });
+    return {
+      ok: true,
+      fileName: proof.fileName,
+      mimeType: proof.mimeType,
+      sizeBytes: proof.sizeBytes,
+      uploadedAt: proof.updatedAt.toISOString(),
+      status: 'AWAITING_VERIFICATION',
+    };
+  }
+
+  /** Raw proof bytes for the owner/admin download endpoints. */
+  async getPaymentProof(orderNumber: string, user: AuthUser) {
+    const order = await this.findOwnedOrder(orderNumber, user);
+    const proof = await this.prisma.paymentProof.findUnique({
+      where: { orderId: order.id },
+    });
+    if (!proof) throw new NotFoundException('No payment proof uploaded.');
+    return proof;
+  }
 
   private async findOwnedOrder(orderNumber: string, user: AuthUser) {
     const order = await this.prisma.order.findUnique({
