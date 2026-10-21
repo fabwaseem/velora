@@ -171,7 +171,7 @@ export function FilterPanel({
                   const id = `${idPrefix}-cat-${slug}`;
                   const checked = (filters.categories as string[]).includes(slug);
                   return (
-                    <li key={slug} className="flex items-center gap-2.5">
+                    <li key={slug} className="-mx-1 flex items-center gap-2.5 rounded-sm px-1 py-0.5 transition-colors duration-200 hover:bg-parchment/70">
                       <Checkbox
                         id={id}
                         checked={checked}
@@ -205,7 +205,7 @@ export function FilterPanel({
                   const id = `${idPrefix}-col-${slug}`;
                   const checked = filters.collections.includes(slug);
                   return (
-                    <li key={slug} className="flex items-center gap-2.5">
+                    <li key={slug} className="-mx-1 flex items-center gap-2.5 rounded-sm px-1 py-0.5 transition-colors duration-200 hover:bg-parchment/70">
                       <Checkbox
                         id={id}
                         checked={checked}
@@ -275,7 +275,7 @@ export function FilterPanel({
                       onClick={() =>
                         toggleValue(filters.colors, colour.name, FILTER_PARAMS.colors)
                       }
-                      className={`inline-flex items-center gap-2 border px-3 py-1.5 text-xs font-medium transition-colors ${
+                      className={`inline-flex items-center gap-2 border px-3 py-1.5 text-xs font-medium transition-all duration-200 hover:-translate-y-px active:translate-y-0 active:scale-95 ${
                         active
                           ? "border-ink bg-ink text-ivory"
                           : "border-ink/15 bg-cream text-ink hover:border-ink/40"
@@ -313,7 +313,7 @@ export function FilterPanel({
                       onClick={() =>
                         toggleValue(filters.sizes, size, FILTER_PARAMS.sizes)
                       }
-                      className={`min-w-10 border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                      className={`min-w-10 border px-2.5 py-1.5 text-xs font-semibold transition-all duration-200 hover:-translate-y-px active:translate-y-0 active:scale-95 ${
                         active
                           ? "border-ink bg-ink text-ivory"
                           : "border-ink/15 bg-cream text-ink hover:border-ink/40"

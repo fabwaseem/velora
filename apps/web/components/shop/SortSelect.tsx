@@ -46,7 +46,7 @@ export function SortSelect({ sort }: SortSelectProps) {
         <SelectTrigger
           id="sort-select"
           aria-label="Sort products"
-          className="h-10 w-48 rounded-none border-ink/20 bg-cream"
+          className="h-10 w-48 rounded-none border-ink/20 bg-cream transition-all duration-300 hover:border-bronze data-[popup-open]:border-bronze-deep [&_svg]:transition-transform [&_svg]:duration-300 [&[data-popup-open]_svg]:rotate-180"
         >
           <SelectValue placeholder="Featured" />
         </SelectTrigger>

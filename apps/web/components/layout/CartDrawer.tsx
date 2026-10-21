@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Check, Minus, Plus, ShieldCheck, ShoppingBag, Trash2, X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 
 import {
   Sheet,
@@ -92,7 +93,7 @@ export function CartDrawer() {
                 aria-label="Progress toward complimentary shipping"
               >
                 <div
-                  className="h-full bg-bronze transition-all duration-500"
+                  className="h-full bg-bronze transition-all duration-700 ease-out"
                   style={{ width: `${progress}%` }}
                 />
               </div>
@@ -100,8 +101,24 @@ export function CartDrawer() {
 
             {/* Lines */}
             <ul className="flex-1 divide-y divide-ink/10 overflow-y-auto px-5">
+              <AnimatePresence initial={false}>
               {cart.map((line) => (
-                <li key={line.key} className="flex gap-4 py-4">
+                <motion.li
+                  key={line.key}
+                  layout
+                  initial={{ opacity: 0, x: 32 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{
+                    opacity: 0,
+                    x: 32,
+                    height: 0,
+                    paddingTop: 0,
+                    paddingBottom: 0,
+                    transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] },
+                  }}
+                  transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                  className="flex gap-4 overflow-hidden py-4"
+                >
                   <div className="relative h-[100px] w-20 shrink-0 overflow-hidden bg-linen">
                     {line.image ? (
                       <Image
@@ -146,12 +163,16 @@ export function CartDrawer() {
                         >
                           <Minus size={14} />
                         </button>
-                        <span
+                        <motion.span
+                          key={line.qty}
+                          initial={{ scale: 1.35 }}
+                          animate={{ scale: 1 }}
+                          transition={{ duration: 0.3, ease: "easeOut" }}
                           className="w-8 text-center text-sm font-semibold"
                           aria-label={`Quantity ${line.qty}`}
                         >
                           {line.qty}
-                        </span>
+                        </motion.span>
                         <button
                           type="button"
                           onClick={() => updateQty(line.key, line.qty + 1)}
@@ -178,8 +199,9 @@ export function CartDrawer() {
                       </p>
                     </div>
                   </div>
-                </li>
+                </motion.li>
               ))}
+              </AnimatePresence>
             </ul>
 
             {/* Footer */}
@@ -198,7 +220,7 @@ export function CartDrawer() {
               <Link
                 href="/checkout"
                 onClick={() => setCartOpen(false)}
-                className="mt-4 block bg-ink py-3.5 text-center text-xs font-semibold tracking-[0.2em] text-ivory uppercase transition-colors hover:bg-bronze-deep"
+                className="mt-4 block bg-ink py-3.5 text-center text-xs font-semibold tracking-[0.2em] text-ivory uppercase transition-all duration-300 hover:bg-bronze-deep active:scale-[0.99]"
               >
                 Checkout
               </Link>

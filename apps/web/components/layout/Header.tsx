@@ -189,6 +189,33 @@ export function Header() {
   const [megaDirection, setMegaDirection] = useState(0);
   const megaRef = useRef<MegaCategory | null>(null);
   const [collectionsOpen, setCollectionsOpen] = useState(false);
+  const barRef = useRef<HTMLDivElement>(null);
+  const collectionsWrapRef = useRef<HTMLDivElement>(null);
+  const collectionsBtnRef = useRef<HTMLButtonElement>(null);
+  const [collectionsDrop, setCollectionsDrop] = useState<{
+    left: number;
+    gap: number;
+  } | null>(null);
+
+  // The Collections dropdown must hang flush from the navbar's bottom edge
+  // (like the mega menu), not from the button — so measure the exact
+  // distance from the nav item to the bar's bottom and centre on the button.
+  const openCollections = () => {
+    const bar = barRef.current;
+    const wrap = collectionsWrapRef.current;
+    const btn = collectionsBtnRef.current;
+    if (bar && wrap && btn) {
+      const barRect = bar.getBoundingClientRect();
+      const wrapRect = wrap.getBoundingClientRect();
+      const btnRect = btn.getBoundingClientRect();
+      setCollectionsDrop({
+        left: btnRect.left + btnRect.width / 2 - wrapRect.left,
+        gap: Math.max(0, barRect.bottom - wrapRect.bottom),
+      });
+    }
+    setCollectionsOpen(true);
+    closeMega();
+  };
 
   // Switching directly from one mega menu to the other slides the panel in
   // from the side the target menu sits on (Women -> Men slides from the
@@ -252,6 +279,7 @@ export function Header() {
 
       {/* Main bar */}
       <div
+        ref={barRef}
         className={cn(
           "relative transition-all duration-300",
           scrolled
@@ -305,14 +333,13 @@ export function Header() {
                 Footwear
               </Link>
               <div
+                ref={collectionsWrapRef}
                 className="relative"
-                onMouseEnter={() => {
-                  setCollectionsOpen(true);
-                  closeMega();
-                }}
+                onMouseEnter={openCollections}
                 onMouseLeave={() => setCollectionsOpen(false)}
               >
                 <button
+                  ref={collectionsBtnRef}
                   type="button"
                   aria-label="Open collections menu"
                   aria-expanded={collectionsOpen}
@@ -334,11 +361,15 @@ export function Header() {
                       animate={{ opacity: 1, y: 0, x: "-50%" }}
                       exit={{ opacity: 0, y: 6, x: "-50%" }}
                       transition={{ duration: 0.18 }}
-                      className="absolute top-full left-1/2 z-50 w-60 pt-3"
+                      style={{
+                        left: collectionsDrop?.left ?? "50%",
+                        paddingTop: collectionsDrop?.gap ?? 0,
+                      }}
+                      className="absolute top-full z-50 w-60"
                     >
-                      {/* pt-3 is an invisible hover bridge: without it the
-                          gap between button and menu closed the dropdown
-                          before the cursor could reach it. */}
+                      {/* paddingTop (measured) is an invisible hover bridge
+                          that lands the visible menu exactly on the navbar's
+                          bottom edge, flush like the mega menu. */}
                       <ul className="border border-ink/10 bg-cream py-2 shadow-xl">
                         {COLLECTIONS.map((collection) => (
                           <li key={collection.slug}>
