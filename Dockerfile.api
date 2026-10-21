@@ -1,0 +1,49 @@
+# VELORA API — production image for apps/api (Coolify, dockerfile build pack)
+# TurboRepo monorepo (npm workspaces). Dependencies and the build run from
+# the repo root; the runtime serves the NestJS API on port 4000.
+# node:24 on Debian bookworm-slim, matching the web app's production image.
+# The runner keeps the Prisma CLI, migrations and seed so release tasks
+# (`prisma migrate deploy`, `prisma db seed`) can run via `docker exec`.
+
+FROM node:24-bookworm-slim AS deps
+WORKDIR /app
+COPY package.json package-lock.json .npmrc ./
+COPY apps/web/package.json ./apps/web/package.json
+COPY apps/api/package.json ./apps/api/package.json
+COPY packages/eslint-config/package.json ./packages/eslint-config/package.json
+COPY packages/typescript-config/package.json ./packages/typescript-config/package.json
+COPY packages/contracts/package.json ./packages/contracts/package.json
+# Coolify passes the app's NODE_ENV=production in as a build-time variable;
+# under NODE_ENV=production npm omits devDependencies (turbo, prisma CLI,
+# tsx, typescript), which the build and release tasks need. Force full install.
+ENV NODE_ENV=development
+RUN npm ci --include=dev
+
+FROM node:24-bookworm-slim AS build
+WORKDIR /app
+COPY --from=deps /app ./
+COPY . .
+ENV CI=true \
+    NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    NODE_OPTIONS=--max-old-space-size=4096
+RUN npx turbo build --filter=api
+
+FROM node:24-bookworm-slim AS runner
+WORKDIR /app
+# curl is required at runtime by Coolify's in-container healthcheck.
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+ENV NODE_ENV=production \
+    PORT=4000
+COPY --from=deps /app ./
+COPY --from=build /app/apps/api/dist ./apps/api/dist
+# Source tree (incl. the generated Prisma client) + prisma assets so the
+# seed (`tsx prisma/seed.ts`) and `prisma migrate deploy` work in-container.
+COPY --from=build /app/apps/api/src ./apps/api/src
+COPY --from=build /app/apps/api/prisma ./apps/api/prisma
+COPY --from=build /app/apps/api/prisma.config.ts ./apps/api/prisma.config.ts
+COPY --from=build /app/packages/contracts/dist ./packages/contracts/dist
+EXPOSE 4000
+WORKDIR /app/apps/api
+CMD ["node", "dist/main.js"]
