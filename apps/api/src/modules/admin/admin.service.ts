@@ -458,15 +458,25 @@ export class AdminService {
   async listProductsAdmin(query: Record<string, unknown>) {
     const { page, limit } = parsePagination(query);
     const search = strParam(query, 'q', 'search');
-    const where: Prisma.ProductWhereInput = search
-      ? {
-          OR: [
-            { name: { contains: search, mode: 'insensitive' } },
-            { slug: { contains: search, mode: 'insensitive' } },
-            { brandLine: { contains: search, mode: 'insensitive' } },
-          ],
-        }
-      : {};
+    // Soft-deleted (inactive) products are hidden by default so a delete
+    // looks deleted; `status=inactive|all` surfaces them for restore.
+    const status = strParam(query, 'status');
+    const where: Prisma.ProductWhereInput = {
+      ...(search
+        ? {
+            OR: [
+              { name: { contains: search, mode: 'insensitive' } },
+              { slug: { contains: search, mode: 'insensitive' } },
+              { brandLine: { contains: search, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+      ...(status === 'inactive'
+        ? { active: false }
+        : status === 'all'
+          ? {}
+          : { active: true }),
+    };
     const [rows, total] = await Promise.all([
       this.prisma.product.findMany({
         where,
@@ -478,9 +488,10 @@ export class AdminService {
       this.prisma.product.count({ where }),
     ]);
     return buildListResponse(
-      rows.map((p) =>
-        mapProductListItem(p as unknown as ProductWithRelations),
-      ),
+      rows.map((p) => ({
+        ...mapProductListItem(p as unknown as ProductWithRelations),
+        active: (p as unknown as { active: boolean }).active,
+      })),
       total,
       page,
       limit,
@@ -489,7 +500,10 @@ export class AdminService {
 
   async getProductAdmin(idOrSlug: string) {
     const product = await this.findProduct(idOrSlug);
-    return mapProductDetail(product as unknown as ProductWithRelations);
+    return {
+      ...mapProductDetail(product as unknown as ProductWithRelations),
+      active: (product as unknown as { active: boolean }).active,
+    };
   }
 
   async createProduct(actor: AdminActor, body: unknown) {
@@ -658,9 +672,37 @@ export class AdminService {
     return mapProductDetail(updated as unknown as ProductWithRelations);
   }
 
-  /** Soft delete: the product leaves the storefront but history stays. */
-  async deleteProduct(actor: AdminActor, idOrSlug: string) {
+  /**
+   * Delete a product. Default is a soft delete (active=false): the product
+   * leaves the storefront and the default admin list, and can be restored.
+   * With `permanent=true` the row is destroyed — allowed only once the
+   * product is already inactive, so it is always a deliberate second step.
+   * Order history is safe either way: OrderItem keeps its own snapshots and
+   * its product/variant links are SetNull on delete.
+   */
+  async deleteProduct(
+    actor: AdminActor,
+    idOrSlug: string,
+    permanent = false,
+  ) {
     const existing = await this.findProduct(idOrSlug);
+    if (permanent) {
+      if (existing.active) {
+        throw new BadRequestException(
+          'Deactivate the product before permanently deleting it.',
+        );
+      }
+      await this.prisma.product.delete({ where: { id: existing.id } });
+      await this.audit(
+        actor,
+        'admin.product.delete.permanent',
+        'Product',
+        existing.id,
+        { slug: existing.slug },
+      );
+      await this.invalidate();
+      return { id: existing.id, slug: existing.slug, deleted: true };
+    }
     const updated = await this.prisma.product.update({
       where: { id: existing.id },
       data: { active: false },

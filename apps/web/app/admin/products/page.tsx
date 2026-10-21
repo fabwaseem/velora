@@ -76,23 +76,49 @@ function parseCsv(text: string): Record<string, string>[] {
   });
 }
 
+const STATUS_FILTERS = [
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "Inactive" },
+  { value: "all", label: "All" },
+] as const;
+
 export default function AdminProductsPage() {
   const router = useRouter();
   const [page, setPage] = useState(1);
+  const [statusFilter, setStatusFilter] = useState<string>("active");
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [deleteTarget, setDeleteTarget] = useState<Row | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    row: Row;
+    permanent: boolean;
+  } | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const list = useAdminQuery(
-    () => adminApi.products({ page, limit: PAGE_LIMIT, q: debouncedSearch || undefined }),
-    [page, debouncedSearch],
+    () =>
+      adminApi.products({
+        page,
+        limit: PAGE_LIMIT,
+        q: debouncedSearch || undefined,
+        status: statusFilter,
+      }),
+    [page, debouncedSearch, statusFilter],
   );
+
+  const restore = async (row: Row) => {
+    try {
+      await adminApi.updateProduct(row.id, { active: true });
+      toast.success(`${row.name} restored to the storefront`);
+      list.reload();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Restore failed");
+    }
+  };
 
   const onSearch = (value: string) => {
     setSearch(value);
@@ -120,7 +146,7 @@ export default function AdminProductsPage() {
     if (failed === 0) {
       toast.success(
         action === "delete"
-          ? `${ids.length} products deleted`
+          ? `${ids.length} products deactivated (hidden from store)`
           : `${ids.length} products ${action}d`,
       );
     } else {
@@ -214,8 +240,13 @@ export default function AdminProductsPage() {
             ) : null}
           </span>
           <span className="min-w-0">
-            <span className="block max-w-64 truncate font-semibold text-ink dark:text-zinc-100">
-              {r.name}
+            <span className="flex items-center gap-2 font-semibold text-ink dark:text-zinc-100">
+              <span className="max-w-56 truncate">{r.name}</span>
+              {r.active === false ? (
+                <span className="shrink-0 rounded-full bg-ink/8 px-2 py-0.5 text-[10px] font-bold tracking-wide text-clay uppercase dark:bg-white/10 dark:text-zinc-400">
+                  Inactive
+                </span>
+              ) : null}
             </span>
             <span className="block text-xs text-clay dark:text-zinc-500">
               {r.brandLine || r.slug}
@@ -289,29 +320,51 @@ export default function AdminProductsPage() {
       align: "right",
       cell: (r) => (
         <span className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-          <Link
-            href={`/product/${r.slug}`}
-            target="_blank"
-            aria-label={`View ${r.name} on storefront`}
-            className="rounded-lg p-2 text-clay transition-colors hover:bg-parchment hover:text-ink dark:hover:bg-white/8 dark:hover:text-zinc-100"
-          >
-            <ExternalLink className="size-4" />
-          </Link>
-          <Link
-            href={`/admin/products/${r.id}`}
-            aria-label={`Edit ${r.name}`}
-            className="rounded-lg p-2 text-clay transition-colors hover:bg-parchment hover:text-ink dark:hover:bg-white/8 dark:hover:text-zinc-100"
-          >
-            <Pencil className="size-4" />
-          </Link>
-          <button
-            type="button"
-            onClick={() => setDeleteTarget(r)}
-            aria-label={`Delete ${r.name}`}
-            className="rounded-lg p-2 text-clay transition-colors hover:bg-oxblood/10 hover:text-oxblood"
-          >
-            <Trash2 className="size-4" />
-          </button>
+          {r.active === false ? (
+            <>
+              <button
+                type="button"
+                onClick={() => restore(r)}
+                className="rounded-lg bg-emerald-700 px-2.5 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90"
+              >
+                Restore
+              </button>
+              <button
+                type="button"
+                onClick={() => setDeleteTarget({ row: r, permanent: true })}
+                aria-label={`Permanently delete ${r.name}`}
+                className="rounded-lg p-2 text-oxblood transition-colors hover:bg-oxblood/10"
+              >
+                <Trash2 className="size-4" />
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                href={`/product/${r.slug}`}
+                target="_blank"
+                aria-label={`View ${r.name} on storefront`}
+                className="rounded-lg p-2 text-clay transition-colors hover:bg-parchment hover:text-ink dark:hover:bg-white/8 dark:hover:text-zinc-100"
+              >
+                <ExternalLink className="size-4" />
+              </Link>
+              <Link
+                href={`/admin/products/${r.id}`}
+                aria-label={`Edit ${r.name}`}
+                className="rounded-lg p-2 text-clay transition-colors hover:bg-parchment hover:text-ink dark:hover:bg-white/8 dark:hover:text-zinc-100"
+              >
+                <Pencil className="size-4" />
+              </Link>
+              <button
+                type="button"
+                onClick={() => setDeleteTarget({ row: r, permanent: false })}
+                aria-label={`Delete ${r.name}`}
+                className="rounded-lg p-2 text-clay transition-colors hover:bg-oxblood/10 hover:text-oxblood"
+              >
+                <Trash2 className="size-4" />
+              </button>
+            </>
+          )}
         </span>
       ),
     },
@@ -319,6 +372,26 @@ export default function AdminProductsPage() {
 
   return (
     <div className="space-y-4">
+      <div className="flex gap-1.5">
+        {STATUS_FILTERS.map((f) => (
+          <button
+            key={f.value}
+            onClick={() => {
+              setStatusFilter(f.value);
+              setPage(1);
+              setSelected(new Set());
+            }}
+            className={
+              statusFilter === f.value
+                ? "rounded-full border border-ink bg-ink px-3.5 py-1.5 text-[12.5px] font-semibold text-ivory transition-all dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900"
+                : "rounded-full border border-ink/12 bg-white px-3.5 py-1.5 text-[12.5px] font-semibold text-ink transition-all hover:border-ink/35 dark:border-white/12 dark:bg-zinc-900 dark:text-zinc-300"
+            }
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
       <div className="flex flex-wrap items-center gap-2.5">
         <div className="relative min-w-56 flex-1 sm:max-w-xs">
           <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-clay" />
@@ -438,19 +511,36 @@ export default function AdminProductsPage() {
       <ConfirmDialog
         open={deleteTarget !== null}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title="Delete product?"
+        title={deleteTarget?.permanent ? "Permanently delete product?" : "Delete product?"}
         description={
-          <>
-            <strong>{deleteTarget?.name}</strong> will be permanently removed from the
-            catalogue, including its images and variants. This cannot be undone.
-          </>
+          deleteTarget?.permanent ? (
+            <>
+              <strong>{deleteTarget.row.name}</strong> will be destroyed forever,
+              including its images, variants and reviews. Order history keeps its own
+              snapshots, so past orders still display correctly. This cannot be undone.
+            </>
+          ) : (
+            <>
+              <strong>{deleteTarget?.row.name}</strong> will be deactivated: it
+              disappears from the storefront and this list immediately. You can restore
+              it any time from the <em>Inactive</em> filter, or permanently delete it
+              from there.
+            </>
+          )
         }
-        confirmLabel="Delete product"
+        confirmLabel={
+          deleteTarget?.permanent ? "Delete permanently" : "Delete product"
+        }
         onConfirm={async () => {
           if (!deleteTarget) return;
           try {
-            await adminApi.deleteProduct(deleteTarget.id);
-            toast.success("Product deleted");
+            if (deleteTarget.permanent) {
+              await adminApi.deleteProductPermanent(deleteTarget.row.id);
+              toast.success("Product permanently deleted");
+            } else {
+              await adminApi.deleteProduct(deleteTarget.row.id);
+              toast.success("Product deactivated — hidden from the store");
+            }
             setDeleteTarget(null);
             list.reload();
           } catch (err) {

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SearchX } from "lucide-react";
 import {
-  fetchCategories,
   fetchCategory,
   fetchCollections,
   fetchProducts,
@@ -30,10 +29,9 @@ import {
 type Params = Promise<{ slug: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-export async function generateStaticParams() {
-  const categories = await fetchCategories();
-  return categories.map((category) => ({ slug: category.slug }));
-}
+// Rendered per-request so catalogue edits in the admin console are
+// reflected immediately (see product page note).
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,

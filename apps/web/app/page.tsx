@@ -2,6 +2,9 @@ import {
   fetchCategories,
   fetchCollections,
 } from "@/lib/services/catalog";
+
+/** Home merchandising comes from the live catalogue — refresh every minute. */
+export const revalidate = 60;
 import { Hero, type HeroSlide } from "@/components/home/Hero";
 import { SITE_IMAGES } from "@/lib/data/content";
 import { CategoryTiles } from "@/components/home/CategoryTiles";

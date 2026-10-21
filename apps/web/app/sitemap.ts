@@ -1,16 +1,22 @@
 import type { MetadataRoute } from "next";
-import { CATEGORIES } from "@/lib/data/categories";
-import { COLLECTIONS } from "@/lib/data/collections";
-import { PRODUCTS } from "@/lib/data/products";
+import {
+  fetchCategories,
+  fetchCollections,
+  fetchProducts,
+} from "@/lib/services/catalog";
 
 const BASE_URL = "https://velora.fabwaseem.com";
 
-function slugOf(entry: string | { slug: string }): string {
-  return typeof entry === "string" ? entry : entry.slug;
-}
+/** Built from the live catalogue (API mode) — refresh hourly. */
+export const revalidate = 3600;
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
+  const [categories, collections, products] = await Promise.all([
+    fetchCategories(),
+    fetchCollections(),
+    fetchProducts(),
+  ]);
 
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: `${BASE_URL}/`, lastModified: now, changeFrequency: "weekly", priority: 1 },
@@ -21,26 +27,26 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE_URL}/support`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
   ];
 
-  const categoryRoutes: MetadataRoute.Sitemap = CATEGORIES.map((category) => ({
-    url: `${BASE_URL}/category/${slugOf(category)}`,
+  const categoryRoutes: MetadataRoute.Sitemap = categories.map((category) => ({
+    url: `${BASE_URL}/category/${category.slug}`,
     lastModified: now,
-    changeFrequency: "weekly",
+    changeFrequency: "weekly" as const,
     priority: 0.8,
   }));
 
-  const collectionRoutes: MetadataRoute.Sitemap = COLLECTIONS.map(
+  const collectionRoutes: MetadataRoute.Sitemap = collections.map(
     (collection) => ({
-      url: `${BASE_URL}/collections/${slugOf(collection)}`,
+      url: `${BASE_URL}/collections/${collection.slug}`,
       lastModified: now,
-      changeFrequency: "weekly",
+      changeFrequency: "weekly" as const,
       priority: 0.8,
     }),
   );
 
-  const productRoutes: MetadataRoute.Sitemap = PRODUCTS.map((product) => ({
+  const productRoutes: MetadataRoute.Sitemap = products.map((product) => ({
     url: `${BASE_URL}/product/${product.slug}`,
     lastModified: now,
-    changeFrequency: "weekly",
+    changeFrequency: "weekly" as const,
     priority: 0.7,
   }));
 

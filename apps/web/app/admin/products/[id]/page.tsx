@@ -125,6 +125,7 @@ export default function AdminProductEditorPage({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmPermanent, setConfirmPermanent] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -233,7 +234,33 @@ export default function AdminProductEditorPage({
           {isNew ? "New product" : product?.name}
         </span>
         <div className="ml-auto flex gap-2">
-          {!isNew ? (
+          {!isNew && product?.active === false ? (
+            <>
+              <Button
+                variant="outline"
+                className="h-10 rounded-lg border-emerald-700/30 text-emerald-800 hover:bg-emerald-700/5 hover:text-emerald-800 dark:text-emerald-300"
+                onClick={async () => {
+                  try {
+                    await adminApi.updateProduct(id, { active: true });
+                    toast.success("Product restored to the storefront");
+                    setForm((f) => ({ ...f, active: true }));
+                    detail.reload();
+                  } catch (err) {
+                    toast.error(err instanceof Error ? err.message : "Restore failed");
+                  }
+                }}
+              >
+                Restore
+              </Button>
+              <Button
+                variant="outline"
+                className="h-10 rounded-lg border-oxblood/30 text-oxblood hover:bg-oxblood/5 hover:text-oxblood"
+                onClick={() => setConfirmPermanent(true)}
+              >
+                <Trash2 className="size-4" /> Delete permanently
+              </Button>
+            </>
+          ) : !isNew ? (
             <Button
               variant="outline"
               className="h-10 rounded-lg border-oxblood/30 text-oxblood hover:bg-oxblood/5 hover:text-oxblood"
@@ -252,6 +279,16 @@ export default function AdminProductEditorPage({
           </Button>
         </div>
       </div>
+
+      {!isNew && product?.active === false ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-600/30 bg-amber-500/8 px-4 py-3 text-sm text-ink dark:text-zinc-200">
+          <strong>This product is deactivated.</strong>
+          <span className="text-clay dark:text-zinc-400">
+            It is hidden from the storefront and the default product list. Restore it,
+            or delete it permanently from the header actions.
+          </span>
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         {/* Main details */}
@@ -516,12 +553,29 @@ export default function AdminProductEditorPage({
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
         title="Delete product?"
-        description="This permanently removes the product, its images and its variants."
+        description="The product will be deactivated and hidden from the storefront immediately. You can restore it from the Inactive filter in the product list."
         confirmLabel="Delete product"
         onConfirm={async () => {
           try {
             await adminApi.deleteProduct(id);
-            toast.success("Product deleted");
+            toast.success("Product deactivated — hidden from the store");
+            router.replace("/admin/products");
+          } catch (err) {
+            toast.error(err instanceof Error ? err.message : "Delete failed");
+          }
+        }}
+      />
+
+      <ConfirmDialog
+        open={confirmPermanent}
+        onOpenChange={setConfirmPermanent}
+        title="Permanently delete product?"
+        description="The product, its images, variants and reviews will be destroyed forever. Past orders keep their own snapshots and still display correctly. This cannot be undone."
+        confirmLabel="Delete permanently"
+        onConfirm={async () => {
+          try {
+            await adminApi.deleteProductPermanent(id);
+            toast.success("Product permanently deleted");
             router.replace("/admin/products");
           } catch (err) {
             toast.error(err instanceof Error ? err.message : "Delete failed");
