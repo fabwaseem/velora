@@ -21,7 +21,6 @@ interface ShippingMethodRow {
   description?: string;
   priceCents?: number;
   amountCents?: number;
-  freeAboveCents?: number | null;
   etaText?: string;
   etaLabel?: string;
   estimatedDays?: string;
@@ -82,13 +81,6 @@ export default function AdminSettingsPage() {
           : typeof m.amountCents === "number"
             ? formatCents(m.amountCents)
             : "—",
-    },
-    {
-      key: "freeAbove",
-      header: "Free above",
-      align: "right",
-      cell: (m) =>
-        typeof m.freeAboveCents === "number" ? formatCents(m.freeAboveCents) : "—",
     },
     {
       key: "eta",

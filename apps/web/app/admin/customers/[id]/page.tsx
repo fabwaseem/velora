@@ -171,6 +171,10 @@ export default function AdminCustomerDetailPage({
             </p>
             <div className="flex items-center gap-2">
               <Select
+                items={[
+                  { value: "CUSTOMER", label: "Customer" },
+                  { value: "ADMIN", label: "Admin" },
+                ]}
                 value={effectiveRole}
                 onValueChange={(v) => setRole(v ?? c.role)}
               >

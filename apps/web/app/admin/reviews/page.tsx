@@ -190,7 +190,13 @@ function ReviewsInner() {
           error={list.error}
           onRetry={list.reload}
           emptyTitle="No reviews in this queue"
-          emptySub="New customer reviews land in Pending for moderation before they appear on product pages."
+          emptySub={
+            status === "APPROVED"
+              ? "Reviews you approve appear here and on their product pages."
+              : status === "REJECTED"
+                ? "Rejected reviews are kept here for reference; they never appear on the storefront."
+                : "New customer reviews land in Pending for moderation before they appear on product pages."
+          }
           pagination={
             list.data
               ? {
