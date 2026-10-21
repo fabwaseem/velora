@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
+  Bookmark,
   Minus,
   Plus,
   RotateCcw,
@@ -15,41 +16,33 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { CartUpsells } from "@/components/cart/CartUpsells";
+import { FreeShippingProgress } from "@/components/cart/FreeShippingProgress";
+import { SavedForLaterList } from "@/components/cart/SavedForLaterList";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Price } from "@/components/product/Price";
 import { formatPrice } from "@/lib/format";
 import { useMounted } from "@/lib/hooks/use-mounted";
-import {
-  FREE_SHIPPING_THRESHOLD,
-  calcTotals,
-  validatePromo,
-} from "@/lib/services/checkout";
+import { calcTotals, validatePromo } from "@/lib/services/checkout";
 import { useStore } from "@/lib/store/use-store";
 
 export function CartClient() {
   const mounted = useMounted();
   const cart = useStore((s) => s.cart);
+  const savedForLater = useStore((s) => s.savedForLater);
   const promo = useStore((s) => s.promo);
   const setPromo = useStore((s) => s.setPromo);
   const updateQty = useStore((s) => s.updateQty);
   const removeLine = useStore((s) => s.removeLine);
+  const moveToSaved = useStore((s) => s.moveToSaved);
 
   const [code, setCode] = useState("");
   const [promoError, setPromoError] = useState<string | null>(null);
 
   const subtotal = cart.reduce((sum, line) => sum + line.price * line.qty, 0);
   const totals = calcTotals(subtotal, promo);
-  const afterDiscount = subtotal - totals.discount;
-  const remainingForFree = Math.max(
-    0,
-    FREE_SHIPPING_THRESHOLD - afterDiscount,
-  );
-  const progress = Math.min(
-    100,
-    Math.round((afterDiscount / FREE_SHIPPING_THRESHOLD) * 100),
-  );
 
   if (!mounted) {
     return (
@@ -66,7 +59,7 @@ export function CartClient() {
     );
   }
 
-  if (cart.length === 0) {
+  if (cart.length === 0 && savedForLater.length === 0) {
     return (
       <div className="mx-auto flex w-full max-w-7xl flex-col items-center px-4 py-24 text-center sm:px-6 lg:px-8">
         <span className="flex size-16 items-center justify-center rounded-full bg-parchment">
@@ -91,6 +84,31 @@ export function CartClient() {
             Shop the sale
           </Link>
         </div>
+      </div>
+    );
+  }
+
+  if (cart.length === 0) {
+    // Bag is empty but pieces are parked — they stay reachable (and out
+    // of every total) until moved back.
+    return (
+      <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <p className="kicker text-bronze-deep">Your bag</p>
+        <h1 className="mt-2 font-display text-4xl text-ink">
+          Nothing in your bag — yet
+        </h1>
+        <p className="mt-3 max-w-md text-clay">
+          Your bag is empty, but the pieces you set aside are waiting below.
+        </p>
+        <div className="mt-10 max-w-2xl border border-ink/10 bg-cream px-6 py-2">
+          <SavedForLaterList />
+        </div>
+        <Link
+          href="/shop"
+          className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-ink underline-offset-4 hover:underline"
+        >
+          Continue shopping <ArrowRight className="size-4" />
+        </Link>
       </div>
     );
   }
@@ -186,18 +204,31 @@ export function CartClient() {
                         <Plus className="size-4" />
                       </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleRemove(line.key, line.name)}
-                      className="inline-flex items-center gap-1.5 text-sm text-clay transition-colors hover:text-oxblood"
-                    >
-                      <Trash2 className="size-4" /> Remove
-                    </button>
+                    <span className="flex items-center gap-4">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          moveToSaved(line.key);
+                          toast.success(`${line.name} saved for later.`);
+                        }}
+                        className="inline-flex items-center gap-1.5 text-sm text-clay transition-colors hover:text-bronze-deep"
+                      >
+                        <Bookmark className="size-4" /> Save for later
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRemove(line.key, line.name)}
+                        className="inline-flex items-center gap-1.5 text-sm text-clay transition-colors hover:text-oxblood"
+                      >
+                        <Trash2 className="size-4" /> Remove
+                      </button>
+                    </span>
                   </div>
                 </div>
               </li>
             ))}
           </ul>
+          <SavedForLaterList className="mt-10" />
           <Link
             href="/shop"
             className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-ink underline-offset-4 hover:underline"
@@ -281,20 +312,9 @@ export function CartClient() {
                 {totals.shipping === 0 ? "Free" : formatPrice(totals.shipping)}
               </dd>
             </div>
-            {totals.shipping > 0 && (
-              <div>
-                <div className="h-1.5 w-full bg-parchment">
-                  <div
-                    className="h-full bg-bronze transition-all"
-                    style={{ width: `${progress}%` }}
-                  />
-                </div>
-                <p className="mt-2 text-xs text-clay">
-                  You are {formatPrice(remainingForFree)} away from free
-                  shipping (orders over {formatPrice(FREE_SHIPPING_THRESHOLD)}).
-                </p>
-              </div>
-            )}
+            <div>
+              <FreeShippingProgress />
+            </div>
             <div className="flex justify-between">
               <dt className="text-clay">Estimated tax (8%)</dt>
               <dd className="font-semibold text-ink">{formatPrice(totals.tax)}</dd>
@@ -326,6 +346,8 @@ export function CartClient() {
           </div>
         </aside>
       </div>
+
+      <CartUpsells />
     </div>
   );
 }

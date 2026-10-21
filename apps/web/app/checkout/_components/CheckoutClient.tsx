@@ -36,7 +36,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatPrice } from "@/lib/format";
 import { useMounted } from "@/lib/hooks/use-mounted";
 import type { Order } from "@/lib/data/types";
-import { calcTotals, placeApiOrder } from "@/lib/services/checkout";
+import { estimateDeliveryWindow } from "@/lib/delivery-estimate";
+import {
+  calcTotals,
+  fetchShippingMethods,
+  placeApiOrder,
+  type ApiShippingMethod,
+} from "@/lib/services/checkout";
 import { apiFetch, apiMode } from "@/lib/services/api-client";
 import type { PaymentMethodOption } from "@/lib/services/storefront";
 import { useStore } from "@/lib/store/use-store";
@@ -52,6 +58,10 @@ import {
 } from "./schemas";
 
 const STEP_LABELS = ["Contact", "Shipping", "Payment", "Review"] as const;
+/** Stepper display: the bag (already done, links back to /cart) precedes
+ *  the four checkout steps; the Review step is where the order is
+ *  confirmed, so it is labelled Confirmation. */
+const DISPLAY_STEPS = ["Bag", ...STEP_LABELS.slice(0, 3), "Confirmation"] as const;
 const EXPRESS_FEE = 24;
 
 function FieldError({ message }: { message?: string }) {
@@ -79,6 +89,7 @@ export function CheckoutClient() {
   const placeOrder = useStore((s) => s.placeOrder);
 
   const [step, setStep] = useState(0);
+  const [shipMethods, setShipMethods] = useState<ApiShippingMethod[]>([]);
   const [payMethods, setPayMethods] = useState<PaymentMethodOption[]>([]);
   const [payMethod, setPayMethod] = useState<"card" | "bank" | "cod">("card");
   const [payReference, setPayReference] = useState("");
@@ -114,6 +125,32 @@ export function CheckoutClient() {
   });
 
   const method = useWatch({ control: shippingForm.control, name: "method" });
+
+  // Real shipping methods (both modes) — used for display only: names,
+  // ETA text and the estimated delivery window. Prices stay exactly as
+  // calcTotals/the existing EXPRESS_FEE compute them.
+  useEffect(() => {
+    let cancelled = false;
+    fetchShippingMethods()
+      .then((methods) => {
+        if (!cancelled) setShipMethods(methods);
+      })
+      .catch(() => {
+        /* keep the built-in labels */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const shipMethodByCode = (code: string) =>
+    shipMethods.find((m) => m.code === code);
+  const selectedShipMethod = shipMethodByCode(
+    method === "express" ? "express" : "standard",
+  );
+  const selectedShipWindow = selectedShipMethod
+    ? estimateDeliveryWindow(selectedShipMethod.etaText)
+    : null;
 
   useEffect(() => {
     if (!apiMode) return;
@@ -317,38 +354,72 @@ export function CheckoutClient() {
       <p className="kicker text-bronze-deep">Checkout</p>
       <h1 className="mt-2 font-display text-4xl text-ink">Almost yours</h1>
 
-      <ol className="mt-8 flex flex-wrap items-center gap-x-2 gap-y-3">
-        {STEP_LABELS.map((label, i) => (
-          <li key={label} className="flex items-center gap-2">
+      <ol
+        className="mt-8 flex flex-wrap items-center gap-x-2 gap-y-3"
+        aria-label="Checkout progress"
+      >
+        {DISPLAY_STEPS.map((label, i) => {
+          // Display step 0 is the bag; checkout `step` 0–3 maps to
+          // display steps 1–4.
+          const displayStep = step + 1;
+          const done = i < displayStep;
+          const current = i === displayStep;
+          const circle = (
             <span
               className={
-                i < step
+                done
                   ? "flex size-8 items-center justify-center rounded-full bg-bronze text-ivory"
-                  : i === step
+                  : current
                     ? "flex size-8 items-center justify-center rounded-full bg-ink text-ivory"
                     : "flex size-8 items-center justify-center rounded-full border border-ink/15 text-clay"
               }
             >
-              {i < step ? (
+              {done ? (
                 <Check className="size-4" />
               ) : (
                 <span className="text-xs font-bold">{i + 1}</span>
               )}
             </span>
+          );
+          const text = (
             <span
               className={
-                i === step
+                current
                   ? "text-sm font-semibold text-ink"
                   : "text-sm text-clay"
               }
             >
               {label}
             </span>
-            {i < STEP_LABELS.length - 1 && (
-              <span aria-hidden className="mx-1 hidden h-px w-8 bg-ink/15 sm:block" />
-            )}
-          </li>
-        ))}
+          );
+          return (
+            <li key={label} className="flex items-center gap-2">
+              {i === 0 ? (
+                <Link
+                  href="/cart"
+                  className="flex items-center gap-2"
+                  aria-label="Back to your bag"
+                >
+                  {circle}
+                  {text}
+                </Link>
+              ) : (
+                <>
+                  {circle}
+                  {text}
+                </>
+              )}
+              {i < DISPLAY_STEPS.length - 1 && (
+                <span
+                  aria-hidden
+                  className={`mx-1 hidden h-px w-8 sm:block ${
+                    i < displayStep ? "bg-bronze" : "bg-ink/15"
+                  }`}
+                />
+              )}
+            </li>
+          );
+        })}
       </ol>
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_380px]">
@@ -534,28 +605,58 @@ export function CheckoutClient() {
                     onValueChange={(v) => field.onChange(v)}
                     className="mt-3 gap-3"
                   >
-                    <label className="flex cursor-pointer items-center gap-3 border border-ink/10 bg-ivory px-4 py-3.5">
-                      <RadioGroupItem value="standard" />
-                      <Truck className="size-5 text-bronze-deep" />
-                      <span className="flex-1">
-                        <span className="block text-sm font-semibold text-ink">Standard</span>
-                        <span className="block text-xs text-clay">5–7 working days</span>
-                      </span>
-                      <span className="text-sm font-semibold text-ink">
-                        {baseTotals.shipping === 0 ? "Free" : formatPrice(baseTotals.shipping)}
-                      </span>
-                    </label>
-                    <label className="flex cursor-pointer items-center gap-3 border border-ink/10 bg-ivory px-4 py-3.5">
-                      <RadioGroupItem value="express" />
-                      <Truck className="size-5 text-bronze-deep" />
-                      <span className="flex-1">
-                        <span className="block text-sm font-semibold text-ink">Express</span>
-                        <span className="block text-xs text-clay">2–3 working days</span>
-                      </span>
-                      <span className="text-sm font-semibold text-ink">
-                        {formatPrice(EXPRESS_FEE)}
-                      </span>
-                    </label>
+                    {(
+                      [
+                        {
+                          code: "standard",
+                          fallbackName: "Standard",
+                          fallbackEta: "5–7 working days",
+                          price:
+                            baseTotals.shipping === 0
+                              ? "Free"
+                              : formatPrice(baseTotals.shipping),
+                        },
+                        {
+                          code: "express",
+                          fallbackName: "Express",
+                          fallbackEta: "2–3 working days",
+                          price: formatPrice(EXPRESS_FEE),
+                        },
+                      ] as const
+                    ).map((option) => {
+                      const real = shipMethodByCode(option.code);
+                      const etaText = real?.etaText ?? option.fallbackEta;
+                      const window = estimateDeliveryWindow(etaText);
+                      return (
+                        <label
+                          key={option.code}
+                          className="flex cursor-pointer items-center gap-3 border border-ink/10 bg-ivory px-4 py-3.5"
+                        >
+                          <RadioGroupItem value={option.code} />
+                          <Truck className="size-5 text-bronze-deep" />
+                          <span className="flex-1">
+                            <span className="block text-sm font-semibold text-ink">
+                              {real?.name ?? option.fallbackName}
+                            </span>
+                            <span className="block text-xs text-clay">
+                              {etaText}
+                              {window ? (
+                                <>
+                                  {" "}
+                                  · Estimated delivery{" "}
+                                  <span className="font-semibold text-ink">
+                                    {window}
+                                  </span>
+                                </>
+                              ) : null}
+                            </span>
+                          </span>
+                          <span className="text-sm font-semibold text-ink">
+                            {option.price}
+                          </span>
+                        </label>
+                      );
+                    })}
                   </RadioGroup>
                 )}
               />
@@ -781,9 +882,14 @@ export function CheckoutClient() {
                     {shipping.country}
                   </p>
                   <p className="text-clay">
-                    {shipping.method === "express"
-                      ? "Express delivery (2–3 working days)"
-                      : "Standard delivery (5–7 working days)"}
+                    {selectedShipMethod
+                      ? `${selectedShipMethod.name} delivery (${selectedShipMethod.etaText})`
+                      : shipping.method === "express"
+                        ? "Express delivery (2–3 working days)"
+                        : "Standard delivery (5–7 working days)"}
+                    {selectedShipWindow
+                      ? ` · Estimated delivery ${selectedShipWindow}`
+                      : ""}
                   </p>
                 </ReviewBlock>
                 <ReviewBlock title="Payment" onEdit={() => setStep(2)}>
@@ -924,12 +1030,29 @@ export function CheckoutClient() {
             )}
             <div className="flex justify-between">
               <dt className="text-clay">
-                Shipping ({method === "express" ? "Express" : "Standard"})
+                Shipping (
+                {selectedShipMethod?.name ??
+                  (method === "express" ? "Express" : "Standard")}
+                )
               </dt>
               <dd className="font-semibold">
                 {shippingCost === 0 ? "Free" : formatPrice(shippingCost)}
               </dd>
             </div>
+            {selectedShipMethod && (
+              <p className="-mt-1 text-xs text-clay">
+                {selectedShipMethod.etaText}
+                {selectedShipWindow ? (
+                  <>
+                    {" "}
+                    · Estimated delivery{" "}
+                    <span className="font-semibold text-ink">
+                      {selectedShipWindow}
+                    </span>
+                  </>
+                ) : null}
+              </p>
+            )}
             <div className="flex justify-between">
               <dt className="text-clay">Estimated tax (8%)</dt>
               <dd className="font-semibold">{formatPrice(baseTotals.tax)}</dd>

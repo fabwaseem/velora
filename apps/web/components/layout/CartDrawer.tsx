@@ -1,10 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Check, Minus, Plus, ShieldCheck, ShoppingBag, Trash2, X } from "lucide-react";
+import { Bookmark, Minus, Plus, ShieldCheck, ShoppingBag, Tag, Trash2, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import { toast } from "sonner";
 
+import { FreeShippingProgress } from "@/components/cart/FreeShippingProgress";
+import { SavedForLaterList } from "@/components/cart/SavedForLaterList";
+import { Input } from "@/components/ui/input";
 import {
   Sheet,
   SheetClose,
@@ -13,7 +18,7 @@ import {
 } from "@/components/ui/sheet";
 import { formatPrice } from "@/lib/format";
 import { useMounted } from "@/lib/hooks/use-mounted";
-import { FREE_SHIPPING_THRESHOLD } from "@/lib/services/checkout";
+import { calcTotals, validatePromo } from "@/lib/services/checkout";
 import { cartCount, cartSubtotal, useStore } from "@/lib/store/use-store";
 
 export function CartDrawer() {
@@ -22,12 +27,36 @@ export function CartDrawer() {
   const setCartOpen = useStore((s) => s.setCartOpen);
   const updateQty = useStore((s) => s.updateQty);
   const removeLine = useStore((s) => s.removeLine);
+  const moveToSaved = useStore((s) => s.moveToSaved);
+  // Promo lives in the shared store (same slice the cart page and
+  // checkout read) — the drawer applies/removes it through setPromo.
+  const promo = useStore((s) => s.promo);
+  const setPromo = useStore((s) => s.setPromo);
+
+  const [code, setCode] = useState("");
+  const [promoError, setPromoError] = useState<string | null>(null);
 
   const mounted = useMounted();
   const count = mounted ? cartCount(cart) : 0;
   const subtotal = mounted ? cartSubtotal(cart) : 0;
-  const remaining = FREE_SHIPPING_THRESHOLD - subtotal;
-  const progress = Math.min(100, (subtotal / FREE_SHIPPING_THRESHOLD) * 100);
+  const discount = mounted ? calcTotals(subtotal, promo).discount : 0;
+
+  function applyPromo() {
+    const trimmed = code.trim();
+    if (!trimmed) {
+      setPromoError("Please enter a code first.");
+      return;
+    }
+    const result = validatePromo(trimmed, subtotal);
+    if (result.ok) {
+      setPromo(result.promo);
+      setPromoError(null);
+      setCode("");
+      toast.success(`Code ${result.promo.code} applied to your bag.`);
+    } else {
+      setPromoError(result.message);
+    }
+  }
 
   return (
     <Sheet open={cartOpen} onOpenChange={setCartOpen}>
@@ -51,7 +80,7 @@ export function CartDrawer() {
         </div>
 
         {cart.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-3 px-8 py-16 text-center">
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 overflow-y-auto px-8 py-16 text-center">
             <ShoppingBag size={44} strokeWidth={1.2} className="text-taupe" />
             <p className="font-display text-2xl text-ink">Your bag is empty</p>
             <p className="text-sm text-clay">
@@ -65,42 +94,16 @@ export function CartDrawer() {
             >
               Start shopping
             </Link>
+            <SavedForLaterList compact className="mt-10 w-full text-left" />
           </div>
         ) : (
           <>
             {/* Free shipping progress */}
-            <div className="border-b border-ink/10 px-5 py-4">
-              {remaining > 0 ? (
-                <p className="text-sm text-ink">
-                  You&rsquo;re{" "}
-                  <span className="font-semibold text-bronze-deep">
-                    {formatPrice(remaining)}
-                  </span>{" "}
-                  away from complimentary shipping
-                </p>
-              ) : (
-                <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-                  <Check size={16} className="text-bronze" />
-                  Complimentary shipping unlocked
-                </p>
-              )}
-              <div
-                className="mt-3 h-1.5 w-full bg-linen"
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={FREE_SHIPPING_THRESHOLD}
-                aria-valuenow={Math.min(subtotal, FREE_SHIPPING_THRESHOLD)}
-                aria-label="Progress toward complimentary shipping"
-              >
-                <div
-                  className="h-full bg-bronze transition-all duration-700 ease-out"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
-            </div>
+            <FreeShippingProgress className="border-b border-ink/10 px-5 py-4" />
 
-            {/* Lines */}
-            <ul className="flex-1 divide-y divide-ink/10 overflow-y-auto px-5">
+            {/* Lines + saved */}
+            <div className="flex-1 overflow-y-auto">
+            <ul className="divide-y divide-ink/10 px-5">
               <AnimatePresence initial={false}>
               {cart.map((line) => (
                 <motion.li
@@ -140,14 +143,27 @@ export function CartDrawer() {
                           {line.brandLine}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => removeLine(line.key)}
-                        aria-label={`Remove ${line.name} from bag`}
-                        className="p-1 text-clay transition-colors hover:text-oxblood"
-                      >
-                        <Trash2 size={16} strokeWidth={1.8} />
-                      </button>
+                      <span className="flex shrink-0 items-start">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            moveToSaved(line.key);
+                            toast.success(`${line.name} saved for later.`);
+                          }}
+                          aria-label={`Save ${line.name} for later`}
+                          className="p-1 text-clay transition-colors hover:text-bronze-deep"
+                        >
+                          <Bookmark size={16} strokeWidth={1.8} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeLine(line.key)}
+                          aria-label={`Remove ${line.name} from bag`}
+                          className="p-1 text-clay transition-colors hover:text-oxblood"
+                        >
+                          <Trash2 size={16} strokeWidth={1.8} />
+                        </button>
+                      </span>
                     </div>
                     <p className="mt-1 text-xs text-clay">
                       Size {line.size} · {line.color}
@@ -203,9 +219,62 @@ export function CartDrawer() {
               ))}
               </AnimatePresence>
             </ul>
+            <SavedForLaterList
+              compact
+              className="border-t border-ink/10 px-5 py-4"
+            />
+            </div>
 
             {/* Footer */}
             <div className="border-t border-ink/10 px-5 py-5">
+              {promo ? (
+                <div className="mb-4 flex items-center justify-between border border-bronze/40 bg-bronze-soft/25 px-3 py-2.5">
+                  <span className="inline-flex items-center gap-2 text-sm font-semibold text-ink">
+                    <Tag className="size-4 text-bronze-deep" /> {promo.code}
+                    {discount > 0 && (
+                      <span className="font-normal text-clay">
+                        −{formatPrice(discount)}
+                      </span>
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Remove promo code"
+                    onClick={() => setPromo(null)}
+                    className="text-clay transition-colors hover:text-oxblood"
+                  >
+                    <X className="size-4" />
+                  </button>
+                </div>
+              ) : (
+                <div className="mb-4">
+                  <div className="flex gap-2">
+                    <Input
+                      value={code}
+                      onChange={(e) => {
+                        setCode(e.target.value);
+                        setPromoError(null);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") applyPromo();
+                      }}
+                      placeholder="Promo code"
+                      className="h-10 rounded-none bg-ivory"
+                      aria-label="Promo code"
+                    />
+                    <button
+                      type="button"
+                      onClick={applyPromo}
+                      className="h-10 shrink-0 bg-ink px-4 text-xs font-semibold tracking-[0.14em] text-ivory uppercase transition-colors hover:bg-bronze-deep"
+                    >
+                      Apply
+                    </button>
+                  </div>
+                  {promoError && (
+                    <p className="mt-2 text-xs text-oxblood">{promoError}</p>
+                  )}
+                </div>
+              )}
               <div className="flex items-center justify-between">
                 <span className="text-sm font-semibold tracking-[0.14em] text-ink uppercase">
                   Subtotal
@@ -214,6 +283,16 @@ export function CartDrawer() {
                   {formatPrice(subtotal)}
                 </span>
               </div>
+              {discount > 0 && (
+                <div className="mt-1.5 flex items-center justify-between">
+                  <span className="text-sm text-clay">
+                    Discount{promo ? ` (${promo.code})` : ""}
+                  </span>
+                  <span className="text-sm font-semibold text-bronze-deep">
+                    −{formatPrice(discount)}
+                  </span>
+                </div>
+              )}
               <p className="mt-1 text-xs text-clay">
                 Shipping and taxes calculated at checkout.
               </p>
