@@ -189,21 +189,12 @@ function AboutPageStatic() {
   );
 }
 
-import { fetchContentPage } from "@/lib/services/storefront";
-import { CmsPageView } from "@/components/CmsPageView";
+export const metadata: Metadata = {
+  title: "Our Story",
+  description:
+    "VELORA makes a permanent collection of considered clothing from natural fibres — finished by hand, repaired for life, and never chased by seasons.",
+};
 
-export const revalidate = 60;
-
-export async function generateMetadata(): Promise<Metadata> {
-  const page = await fetchContentPage("about");
-  return {
-    title: page?.seoTitle ?? page?.title ?? "About",
-    description: page?.seoDescription ?? "The VELORA story.",
-  };
-}
-
-export default async function AboutPage() {
-  const page = await fetchContentPage("about");
-  if (page) return <CmsPageView page={page} />;
+export default function AboutPage() {
   return <AboutPageStatic />;
 }

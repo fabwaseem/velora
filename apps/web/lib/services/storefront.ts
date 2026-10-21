@@ -32,17 +32,6 @@ export interface PublicStoreSettings {
   seo: { title?: string; description?: string; ogImageUrl?: string };
 }
 
-export interface ContentPageData {
-  id: string;
-  slug: string;
-  title: string;
-  body: string;
-  seoTitle?: string | null;
-  seoDescription?: string | null;
-  published: boolean;
-  updatedAt: string;
-}
-
 export interface HomeSectionData {
   id: string;
   type: string;
@@ -90,12 +79,6 @@ async function getJson<T>(path: string, revalidate = 60): Promise<T | null> {
 
 export function fetchStoreSettings(): Promise<PublicStoreSettings | null> {
   return getJson<PublicStoreSettings>("/storefront/settings");
-}
-
-export async function fetchContentPage(
-  slug: string,
-): Promise<ContentPageData | null> {
-  return getJson<ContentPageData>(`/storefront/pages/${slug}`);
 }
 
 export async function fetchHomeSections(): Promise<HomeSectionData[]> {

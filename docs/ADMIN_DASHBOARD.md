@@ -38,7 +38,7 @@ role-guarded admin surface.
 | `/admin/analytics` | Revenue trend w/ range comparison, return rate, top products, CSV export | reports + stats endpoints |
 | `/admin/settings` | Fully editable store settings: identity, branding (logo/favicon uploads), announcement bar, socials, SEO defaults, tax rate, free-shipping threshold, email sender + subjects, shipping-method CRUD — all persisted and driving the live storefront | `GET/PUT /admin/settings`, `/admin/shipping-methods` |
 | `/admin/settings/payments` | Payment methods: card toggle, Direct Bank Deposit config (bank details, instructions, proof requirement), Cash on Delivery config (fee, min/max, zones) — both work end-to-end in checkout without Stripe credentials | `GET/PUT /admin/settings`, `GET /checkout/payment-methods` |
-| `/admin/storefront` | Storefront CMS: content pages (about/FAQ/support/policies) with markdown-lite editor + preview, homepage sections (add/edit/reorder/enable per type: hero, promo, featured, collections, bestsellers, testimonials, trust badges, newsletter, custom), media library with uploads | `/admin/content-pages`, `/admin/home-sections`, `/admin/media` |
+| `/admin/storefront` | Storefront CMS: homepage sections (add/edit/reorder/enable per type: hero, promo, featured, collections, bestsellers, testimonials, trust badges, newsletter, custom), media library with uploads. (Content pages were removed at the owner's request — About/FAQ/Support are built-in designed pages.) | `/admin/home-sections`, `/admin/media` |
 | `/admin/administration` | Admin users, your profile, full audit log with entity filter | customers + `GET /admin/audit-log` |
 
 Shared building blocks: `components/admin/` (shell with ⌘K command palette
@@ -82,10 +82,11 @@ SVG charts, stat cards, status badges, confirm dialogs, `useAdminQuery`).
   only storefront-safe fields — payments and email internals are never
   returned; bank details are served only via `GET /checkout/payment-methods`
   to shoppers actively checking out. Secrets stay in env vars.
-- **CMS**: `ContentPage` (markdown-lite body) + ordered `HomeSection` rows
-  drive `/about`, `/faq`, `/support`, `/pages/[slug]`, `/policies/[slug]`
-  and the homepage. The storefront falls back to the built-in copy when the
-  API is unreachable, so the site never renders blank.
+- **CMS**: ordered `HomeSection` rows drive the homepage (the storefront
+  falls back to the built-in section sequence when the API is unreachable,
+  so the page never renders blank). About/FAQ/Support are built-in designed
+  pages; the earlier markdown content-pages feature was removed at the
+  owner's request (the `ContentPage` table remains in the schema, unused).
 - **Payments**: checkout branches on `paymentMethod`. Bank transfer orders
   sit in `PENDING_PAYMENT` with payment `AWAITING_VERIFICATION`; uploading a
   proof never pays an order — only an admin approval (order detail →

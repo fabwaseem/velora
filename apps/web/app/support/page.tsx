@@ -84,21 +84,12 @@ function SupportPageStatic() {
   );
 }
 
-import { fetchContentPage } from "@/lib/services/storefront";
-import { CmsPageView } from "@/components/CmsPageView";
+export const metadata: Metadata = {
+  title: "Support",
+  description:
+    "Contact the VELORA team by email, live chat or phone. We reply to every message within one working day.",
+};
 
-export const revalidate = 60;
-
-export async function generateMetadata(): Promise<Metadata> {
-  const page = await fetchContentPage("support");
-  return {
-    title: page?.seoTitle ?? page?.title ?? "Support",
-    description: page?.seoDescription ?? "Contact VELORA support.",
-  };
-}
-
-export default async function SupportPage() {
-  const page = await fetchContentPage("support");
-  if (page) return <CmsPageView page={page} />;
+export default function SupportPage() {
   return <SupportPageStatic />;
 }

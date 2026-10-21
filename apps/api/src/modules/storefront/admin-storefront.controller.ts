@@ -62,37 +62,6 @@ export class AdminStorefrontController {
     return this.settings.updateSettings(this.actor(user, req), body);
   }
 
-  /* ── Content pages ─────────────────────────────────────────────────── */
-
-  @Get('content-pages')
-  listPages() {
-    return this.cms.listPages(false);
-  }
-
-  @Get('content-pages/:slug')
-  getPage(@Param('slug') slug: string) {
-    return this.cms.getPage(slug, false);
-  }
-
-  @Put('content-pages')
-  upsertPage(
-    @CurrentUser() user: SessionUser | null,
-    @Req() req: Request,
-    @Body() body: unknown,
-  ) {
-    return this.cms.upsertPage(this.actor(user, req), body);
-  }
-
-  @Delete('content-pages/:slug')
-  async deletePage(
-    @CurrentUser() user: SessionUser | null,
-    @Req() req: Request,
-    @Param('slug') slug: string,
-  ) {
-    await this.cms.deletePage(this.actor(user, req), slug);
-    return { ok: true };
-  }
-
   /* ── Homepage sections ─────────────────────────────────────────────── */
 
   @Get('home-sections')
