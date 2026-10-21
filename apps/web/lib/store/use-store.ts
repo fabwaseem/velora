@@ -4,6 +4,21 @@ import { create, type StoreApi, type UseBoundStore } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Address, MockUser, Order, Product, PromoCode } from "../data/types";
 import { MOCK_USER, SEED_ADDRESSES, SEED_ORDERS } from "../data/user";
+import { getAuthClient, type SessionUserLike } from "../auth-client";
+import { apiMode } from "../services/api-client";
+import {
+  createApiAddress,
+  deleteApiAddress,
+  fetchAddresses,
+  fetchProfile,
+  fetchWishlistSlugs,
+  addWishlistSlug,
+  removeWishlistSlug,
+  setDefaultApiAddress,
+  updateApiAddress,
+} from "../services/account";
+import { fetchServerCart, mergeGuestCart } from "../services/cart";
+import { fetchOrders } from "../services/orders";
 
 export interface CartLine {
   key: string;
@@ -16,6 +31,14 @@ export interface CartLine {
   size: string;
   color: string;
   qty: number;
+}
+
+/** Credentials accepted by signIn. In mock mode only `email` is used. */
+export interface SignInCredentials {
+  email: string;
+  password?: string;
+  /** When present (register flow), an account is created instead. */
+  name?: string;
 }
 
 interface VeloraState {
@@ -36,7 +59,7 @@ interface VeloraState {
   toggleWishlist: (slug: string) => void;
   pushRecent: (slug: string) => void;
   setPromo: (p: PromoCode | null) => void;
-  signIn: (email: string) => void;
+  signIn: (creds: SignInCredentials) => Promise<void>;
   signOut: () => void;
   placeOrder: (o: Order) => void;
   saveAddress: (a: Address) => void;
@@ -47,9 +70,93 @@ interface VeloraState {
   setMenuOpen: (b: boolean) => void;
 }
 
+type SetState = StoreApi<VeloraState>["setState"];
+type GetState = StoreApi<VeloraState>["getState"];
+
+function sessionUserToMockUser(u: SessionUserLike): MockUser {
+  return {
+    name: u.name,
+    email: u.email,
+    memberSince:
+      typeof u.memberSince === "string" && u.memberSince
+        ? u.memberSince
+        : u.createdAt
+          ? new Date(u.createdAt).toISOString()
+          : "",
+    tier: u.tier ?? "Member",
+  };
+}
+
+/**
+ * API mode only: after a session exists, pull the account's server state
+ * into the store — profile, merged server cart, orders, wishlist, saved
+ * addresses. Every step is best-effort: a failed hydration leaves the
+ * local state untouched rather than breaking sign-in.
+ */
+async function hydrateSignedInUser(
+  get: GetState,
+  set: SetState,
+  sessionUser?: SessionUserLike | null,
+  opts: { mergeGuestCart: boolean } = { mergeGuestCart: false },
+): Promise<void> {
+  // 1. Profile — prefer /account/me (authoritative tier/memberSince),
+  //    fall back to the session user object.
+  try {
+    const profile = await fetchProfile();
+    set({
+      user: {
+        name: profile.name,
+        email: profile.email,
+        memberSince: profile.memberSince,
+        tier: profile.tier,
+      },
+    });
+  } catch {
+    if (sessionUser) set({ user: sessionUserToMockUser(sessionUser) });
+  }
+
+  // 2. Cart: after a fresh sign-in/sign-up, merge the local guest cart into
+  //    the server cart and hydrate the merged result back. On a passive
+  //    session restore the local cart already mirrors the server, so just
+  //    re-read it (merging again would double quantities).
+  try {
+    const lines = opts.mergeGuestCart
+      ? await mergeGuestCart(get().cart)
+      : await fetchServerCart();
+    set({ cart: lines });
+  } catch {
+    // Keep the local cart; checkout re-syncs before placing the order.
+  }
+
+  // 3. Orders + wishlist + addresses from the API.
+  try {
+    set({ orders: await fetchOrders() });
+  } catch {
+    // Leave existing orders in place.
+  }
+  try {
+    const serverSlugs = await fetchWishlistSlugs();
+    set((s) => ({ wishlist: Array.from(new Set([...s.wishlist, ...serverSlugs])) }));
+  } catch {
+    // Leave the local wishlist in place.
+  }
+  try {
+    set({ addresses: await fetchAddresses() });
+  } catch {
+    // Leave existing addresses in place.
+  }
+}
+
+/** API mode only: re-pull saved addresses after a mutation (best-effort). */
+function refreshAddresses(set: SetState): void {
+  void fetchAddresses()
+    .then((addresses) => set({ addresses }))
+    .catch(() => undefined);
+}
+
 export const useStore: UseBoundStore<StoreApi<VeloraState>> = create<VeloraState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       cart: [],
       wishlist: [],
       recent: [],
@@ -98,25 +205,84 @@ export const useStore: UseBoundStore<StoreApi<VeloraState>> = create<VeloraState
       removeLine: (key) => set((s) => ({ cart: s.cart.filter((l) => l.key !== key) })),
       clearCart: () => set({ cart: [], promo: null }),
 
-      toggleWishlist: (slug) =>
+      toggleWishlist: (slug) => {
+        const wasWishlisted = get().wishlist.includes(slug);
         set((s) => ({
           wishlist: s.wishlist.includes(slug)
             ? s.wishlist.filter((x) => x !== slug)
             : [...s.wishlist, slug],
-        })),
+        }));
+        // API mode: mirror the toggle to the server wishlist (best-effort).
+        if (apiMode && get().user) {
+          void (wasWishlisted ? removeWishlistSlug(slug) : addWishlistSlug(slug)).catch(
+            () => undefined,
+          );
+        }
+      },
 
       pushRecent: (slug) =>
         set((s) => ({ recent: [slug, ...s.recent.filter((x) => x !== slug)].slice(0, 8) })),
 
       setPromo: (p) => set({ promo: p }),
 
-      signIn: (email) => set({ user: { ...MOCK_USER, email } }),
-      signOut: () => set({ user: null }),
+      signIn: async (creds) => {
+        if (!apiMode) {
+          // Phase 1 mock behaviour, byte-for-byte: email only.
+          set({ user: { ...MOCK_USER, email: creds.email } });
+          return;
+        }
+        if (!creds.password) {
+          throw new Error("Please enter your password.");
+        }
+        const authClient = getAuthClient();
+        if (creds.name) {
+          const { data, error } = await authClient.signUp.email({
+            name: creds.name,
+            email: creds.email,
+            password: creds.password,
+          });
+          if (error) {
+            throw new Error(
+              error.message ?? "We couldn't create your account — please try again.",
+            );
+          }
+          await hydrateSignedInUser(get, set, (data?.user ?? null) as SessionUserLike | null, {
+            mergeGuestCart: true,
+          });
+        } else {
+          const { data, error } = await authClient.signIn.email({
+            email: creds.email,
+            password: creds.password,
+          });
+          if (error) {
+            throw new Error(
+              error.message ??
+                "That email and password don't match our records — please try again.",
+            );
+          }
+          await hydrateSignedInUser(get, set, (data?.user ?? null) as SessionUserLike | null, {
+            mergeGuestCart: true,
+          });
+        }
+      },
+
+      signOut: () => {
+        if (apiMode) {
+          void getAuthClient()
+            .signOut()
+            .catch(() => undefined);
+          // Keep the local cart as the guest cart; drop account data so the
+          // next account never sees this account's orders/addresses.
+          set({ user: null, orders: [], addresses: [] });
+          return;
+        }
+        set({ user: null });
+      },
 
       placeOrder: (o) =>
         set((s) => ({ orders: [o, ...s.orders], cart: [], promo: null })),
 
-      saveAddress: (a) =>
+      saveAddress: (a) => {
         set((s) => {
           const exists = s.addresses.some((x) => x.id === a.id);
           const addresses = exists
@@ -127,15 +293,39 @@ export const useStore: UseBoundStore<StoreApi<VeloraState>> = create<VeloraState
               ? addresses.map((x) => ({ ...x, isDefault: x.id === a.id }))
               : addresses,
           };
-        }),
+        });
+        // API mode: persist to the account, then re-pull the server list
+        // (locally created addresses carry `addr-<timestamp>` placeholder
+        // ids; the refresh swaps in the real server ids).
+        if (apiMode && get().user) {
+          const op = a.id.startsWith("addr-")
+            ? createApiAddress(a)
+            : updateApiAddress(a);
+          void op
+            .then(() => refreshAddresses(set))
+            .catch(() => undefined);
+        }
+      },
 
-      deleteAddress: (id) =>
-        set((s) => ({ addresses: s.addresses.filter((x) => x.id !== id) })),
+      deleteAddress: (id) => {
+        set((s) => ({ addresses: s.addresses.filter((x) => x.id !== id) }));
+        if (apiMode && get().user && !id.startsWith("addr-")) {
+          void deleteApiAddress(id)
+            .then(() => refreshAddresses(set))
+            .catch(() => undefined);
+        }
+      },
 
-      setDefaultAddress: (id) =>
+      setDefaultAddress: (id) => {
         set((s) => ({
           addresses: s.addresses.map((x) => ({ ...x, isDefault: x.id === id })),
-        })),
+        }));
+        if (apiMode && get().user && !id.startsWith("addr-")) {
+          void setDefaultApiAddress(id)
+            .then(() => refreshAddresses(set))
+            .catch(() => undefined);
+        }
+      },
 
       setCartOpen: (b) => set({ cartOpen: b }),
       setSearchOpen: (b) => set({ searchOpen: b }),
@@ -155,6 +345,29 @@ export const useStore: UseBoundStore<StoreApi<VeloraState>> = create<VeloraState
     },
   ),
 );
+
+// API mode only: restore the Better Auth session on load. If a live session
+// exists for a different (or not-yet-loaded) user, adopt it and hydrate the
+// account's server state. Fire-and-forget; mock mode never runs this.
+if (apiMode && typeof window !== "undefined") {
+  void (async () => {
+    try {
+      const { data } = await getAuthClient().getSession();
+      const sessionUser = (data?.user ?? null) as SessionUserLike | null;
+      if (!sessionUser) return;
+      const current = useStore.getState().user;
+      if (current?.email === sessionUser.email) {
+        // Same user as persisted — just refresh server state.
+        await hydrateSignedInUser(useStore.getState, useStore.setState, sessionUser);
+      } else {
+        useStore.setState({ user: sessionUserToMockUser(sessionUser) });
+        await hydrateSignedInUser(useStore.getState, useStore.setState, sessionUser);
+      }
+    } catch {
+      // No reachable API / no session: leave persisted state as-is.
+    }
+  })();
+}
 
 export const cartCount = (lines: CartLine[]): number =>
   lines.reduce((sum, l) => sum + l.qty, 0);

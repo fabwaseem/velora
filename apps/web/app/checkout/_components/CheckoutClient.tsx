@@ -34,7 +34,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatPrice } from "@/lib/format";
 import { useMounted } from "@/lib/hooks/use-mounted";
 import type { Order } from "@/lib/data/types";
-import { calcTotals } from "@/lib/services/checkout";
+import { calcTotals, placeApiOrder } from "@/lib/services/checkout";
+import { apiMode } from "@/lib/services/api-client";
 import { useStore } from "@/lib/store/use-store";
 import {
   COUNTRIES,
@@ -71,11 +72,13 @@ export function CheckoutClient() {
   const mounted = useMounted();
   const cart = useStore((s) => s.cart);
   const promo = useStore((s) => s.promo);
+  const user = useStore((s) => s.user);
   const placeOrder = useStore((s) => s.placeOrder);
 
   const [step, setStep] = useState(0);
   const [placing, setPlacing] = useState(false);
   const [ordered, setOrdered] = useState(false);
+  const [orderError, setOrderError] = useState<string | null>(null);
 
   const contactForm = useForm<ContactValues>({
     resolver: zodResolver(contactSchema),
@@ -185,6 +188,45 @@ export function CheckoutClient() {
     const contact = contactForm.getValues();
     const shipping = shippingForm.getValues();
     setPlacing(true);
+    setOrderError(null);
+
+    if (apiMode) {
+      // API mode: the order is placed against the Nest API. On any failure
+      // (including a 402 payment decline) the API message is shown and the
+      // cart is left exactly as it was.
+      try {
+        const apiOrder = await placeApiOrder({
+          lines: cart,
+          promoCode: promo?.code,
+          shippingAddress: {
+            fullName: `${contact.firstName} ${contact.lastName}`,
+            line1: shipping.line1,
+            ...(shipping.line2 ? { line2: shipping.line2 } : {}),
+            city: shipping.city,
+            state: shipping.state,
+            zip: shipping.zip,
+            country: shipping.country,
+            phone: contact.phone ?? "",
+          },
+          shippingMethodCode: shipping.method === "express" ? "express" : "standard",
+          cardNumber: paymentForm.getValues().cardNumber,
+          signedIn: user !== null,
+        });
+        placeOrder(apiOrder);
+        setOrdered(true);
+        router.push(`/order-confirmation/${apiOrder.id}`);
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Something went wrong placing your order — please try again.";
+        setOrderError(message);
+        toast.error(message);
+        setPlacing(false);
+      }
+      return;
+    }
+
     await new Promise((resolve) => setTimeout(resolve, 900));
 
     const order: Order = {
@@ -639,6 +681,12 @@ export function CheckoutClient() {
                   </li>
                 ))}
               </ul>
+
+              {orderError && (
+                <p className="mt-6 border border-oxblood/30 bg-oxblood/5 px-3 py-2.5 text-sm text-oxblood">
+                  {orderError}
+                </p>
+              )}
 
               <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
                 <Button

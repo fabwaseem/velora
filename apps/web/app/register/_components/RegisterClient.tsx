@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
@@ -12,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useStore } from "@/lib/store/use-store";
+import { apiMode } from "@/lib/services/api-client";
 import { AuthShell } from "@/app/login/_components/AuthShell";
 
 const registerSchema = z
@@ -36,6 +38,7 @@ type RegisterValues = z.infer<typeof registerSchema>;
 export function RegisterClient() {
   const router = useRouter();
   const signIn = useStore((s) => s.signIn);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const form = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
@@ -49,8 +52,30 @@ export function RegisterClient() {
   });
   const errors = form.formState.errors;
 
-  function onSubmit(values: RegisterValues) {
-    signIn(values.email);
+  async function onSubmit(values: RegisterValues) {
+    if (!apiMode) {
+      // Phase 1 mock behaviour, unchanged.
+      await signIn({ email: values.email });
+      toast.success("Welcome to VELORA — your account is ready.");
+      router.push("/account");
+      return;
+    }
+    // API mode: real Better Auth sign-up via the store.
+    setFormError(null);
+    try {
+      await signIn({
+        email: values.email,
+        password: values.password,
+        name: values.name,
+      });
+    } catch (err) {
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : "We couldn't create your account — please try again.",
+      );
+      return;
+    }
     toast.success("Welcome to VELORA — your account is ready.");
     router.push("/account");
   }
@@ -150,6 +175,12 @@ export function RegisterClient() {
             )}
           </div>
         </div>
+
+        {formError && (
+          <p className="mt-5 border border-oxblood/30 bg-oxblood/5 px-3 py-2.5 text-sm text-oxblood">
+            {formError}
+          </p>
+        )}
 
         <Button
           type="submit"

@@ -10,6 +10,7 @@ COPY apps/web/package.json ./apps/web/package.json
 COPY apps/api/package.json ./apps/api/package.json
 COPY packages/eslint-config/package.json ./packages/eslint-config/package.json
 COPY packages/typescript-config/package.json ./packages/typescript-config/package.json
+COPY packages/contracts/package.json ./packages/contracts/package.json
 # Coolify passes the app's NODE_ENV=production in as a build-time variable;
 # under NODE_ENV=production npm omits devDependencies (turbo, tailwind,
 # typescript), which the build needs. Force a full install.
@@ -38,6 +39,7 @@ ENV NODE_ENV=production \
 COPY --from=deps /app ./
 COPY --from=build /app/apps/web/.next ./apps/web/.next
 COPY --from=build /app/apps/web/public ./apps/web/public
+COPY --from=build /app/packages/contracts/dist ./packages/contracts/dist
 COPY --from=build /app/apps/web/next.config.js ./apps/web/next.config.js
 EXPOSE 3000
 WORKDIR /app/apps/web

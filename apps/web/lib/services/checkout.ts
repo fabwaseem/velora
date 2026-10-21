@@ -1,6 +1,10 @@
 import { PROMO_CODES } from "../data/content";
-import type { PromoCode } from "../data/types";
+import type { Order, PromoCode } from "../data/types";
 import { formatPrice } from "../format";
+import type { CartLine } from "../store/use-store";
+import { ApiError, apiFetch, apiMode } from "./api-client";
+import { apiOrderToWeb, type ApiOrder } from "./api-mappers";
+import { syncServerCart } from "./cart";
 
 export const FREE_SHIPPING_THRESHOLD = 250;
 export const TAX_RATE = 0.08;
@@ -27,6 +31,90 @@ export function validatePromo(
 
 export function shippingFor(amountAfterDiscount: number): number {
   return amountAfterDiscount >= FREE_SHIPPING_THRESHOLD ? 0 : 12;
+}
+
+/* ============================ API-mode checkout ============================
+ * Everything below only runs when NEXT_PUBLIC_API_URL is set. The mock
+ * helpers above (validatePromo / shippingFor / calcTotals) are unchanged
+ * and remain the totals engine for the cart + checkout UI in BOTH modes —
+ * the API recomputes authoritative totals server-side at checkout.
+ */
+
+export interface ApiShippingMethod {
+  id: string;
+  code: "standard" | "express";
+  name: string;
+  priceCents: number;
+  etaText: string;
+}
+
+/** GET /checkout/shipping-methods (API mode); mock methods otherwise. */
+export async function fetchShippingMethods(): Promise<ApiShippingMethod[]> {
+  if (apiMode) {
+    return apiFetch<ApiShippingMethod[]>("/checkout/shipping-methods");
+  }
+  return [
+    { id: "mock-standard", code: "standard", name: "Standard", priceCents: 1200, etaText: "5–7 working days" },
+    { id: "mock-express", code: "express", name: "Express", priceCents: 2400, etaText: "2–3 working days" },
+  ];
+}
+
+export interface ApiCheckoutInput {
+  /** Local cart lines — mirrored to the server cart before checkout. */
+  lines: CartLine[];
+  promoCode?: string;
+  shippingAddress: {
+    fullName: string;
+    line1: string;
+    line2?: string;
+    city: string;
+    state: string;
+    zip: string;
+    country: string;
+    phone: string;
+  };
+  shippingMethodCode: "standard" | "express";
+  /** Raw card number as entered; converted to a `tok_<digits>` token. */
+  cardNumber: string;
+  /** True when the store has a signed-in user (a session exists). */
+  signedIn: boolean;
+}
+
+/**
+ * Place an order against the API.
+ *
+ * Flow: require a session → mirror the local cart onto the server cart
+ * (the API checks out the *server* cart and reads the coupon from it) →
+ * POST /checkout with an Idempotency-Key and a `tok_<digits>` payment
+ * token derived from the entered card number (the mock provider maps
+ * 4242→success, 0002→decline, 9995→insufficient funds).
+ *
+ * The Idempotency-Key is generated once per call: a fresh attempt gets a
+ * fresh key, while the checkout UI's disabled-while-placing button covers
+ * double submits. On any error (including a 402 decline) this throws an
+ * ApiError carrying the API's message and the caller's cart is untouched.
+ */
+export async function placeApiOrder(input: ApiCheckoutInput): Promise<Order> {
+  if (!apiMode) {
+    throw new ApiError(0, "API checkout is not available in mock mode.");
+  }
+  if (!input.signedIn) {
+    throw new ApiError(401, "Please sign in to complete checkout.");
+  }
+
+  await syncServerCart(input.lines, input.promoCode);
+
+  const digits = input.cardNumber.replace(/\D/g, "");
+  const dto = await apiFetch<ApiOrder>("/checkout", {
+    method: "POST",
+    headers: { "Idempotency-Key": crypto.randomUUID() },
+    body: {
+      shippingAddress: input.shippingAddress,
+      shippingMethodCode: input.shippingMethodCode,
+      paymentMethodToken: `tok_${digits}`,
+    },
+  });
+  return apiOrderToWeb(dto);
 }
 
 export function calcTotals(

@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { useStore } from "@/lib/store/use-store";
+import { apiMode } from "@/lib/services/api-client";
 import { AuthShell } from "./AuthShell";
 
 const loginSchema = z.object({
@@ -33,15 +34,33 @@ export function LoginClient() {
   });
   const errors = form.formState.errors;
 
-  function onSubmit(values: LoginValues) {
-    if (values.password === "wrongpass") {
+  async function onSubmit(values: LoginValues) {
+    if (!apiMode) {
+      // Phase 1 mock behaviour, unchanged.
+      if (values.password === "wrongpass") {
+        setFormError(
+          "That password doesn't match our records — try again, or reset it below.",
+        );
+        return;
+      }
+      setFormError(null);
+      await signIn({ email: values.email });
+      toast.success("Welcome back — good to see you again.");
+      router.push("/account");
+      return;
+    }
+    // API mode: real Better Auth sign-in; surface API errors in the form.
+    setFormError(null);
+    try {
+      await signIn({ email: values.email, password: values.password });
+    } catch (err) {
       setFormError(
-        "That password doesn't match our records — try again, or reset it below.",
+        err instanceof Error
+          ? err.message
+          : "We couldn't sign you in — please try again.",
       );
       return;
     }
-    setFormError(null);
-    signIn(values.email);
     toast.success("Welcome back — good to see you again.");
     router.push("/account");
   }
