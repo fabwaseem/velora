@@ -124,6 +124,28 @@ export class CmsService implements OnModuleInit {
     };
   }
 
+  /**
+   * Restore the homepage to the factory layout: every current section is
+   * replaced by the seeded defaults, in their original order and enabled.
+   */
+  async resetSections(actor: AdminActor): Promise<HomeSectionDto[]> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.homeSection.deleteMany({});
+      await tx.homeSection.createMany({
+        data: DEFAULT_HOME_SECTIONS.map((s, i) => ({
+          type: s.type,
+          config: s.config as Prisma.InputJsonValue,
+          sortOrder: (i + 1) * 10,
+        })),
+      });
+    });
+    await this.invalidate();
+    await this.audit(actor, 'admin.home-section.reset', 'HomeSection', undefined, {
+      sections: DEFAULT_HOME_SECTIONS.length,
+    });
+    return this.listSections(false);
+  }
+
   async listSections(enabledOnly = false): Promise<HomeSectionDto[]> {
     await this.ensureSeeded();
     const rows = await this.prisma.homeSection.findMany({

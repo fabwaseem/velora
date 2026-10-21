@@ -377,6 +377,11 @@ export const adminApi = {
       method: "PUT",
       body,
     }),
+  resetHomeSections: () =>
+    apiFetch<HomeSection[]>("/admin/home-sections/reset", {
+      method: "POST",
+      body: {},
+    }),
   reorderHomeSections: (ids: string[]) =>
     apiFetch<HomeSection[]>("/admin/home-sections/reorder", {
       method: "PUT",
