@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -33,7 +33,27 @@ function CountBadge({ count }: { count: number }) {
   );
 }
 
-function MegaMenu({ category }: { category: MegaCategory }) {
+const megaVariants = {
+  enter: (dir: number) => ({
+    opacity: 0,
+    x: dir !== 0 ? 44 * dir : 0,
+    y: dir === 0 ? 10 : 0,
+  }),
+  center: { opacity: 1, x: 0, y: 0 },
+  exit: (dir: number) => ({
+    opacity: 0,
+    x: dir !== 0 ? -28 * dir : 0,
+    y: dir === 0 ? 6 : 0,
+  }),
+};
+
+function MegaMenu({
+  category,
+  direction,
+}: {
+  category: MegaCategory;
+  direction: number;
+}) {
   const label = category === "women" ? "Women" : "Men";
   const inCategory = PRODUCTS.filter((p) => p.category === category);
   const bestsellers = inCategory.filter((p) => p.badges.includes("bestseller"));
@@ -48,10 +68,12 @@ function MegaMenu({ category }: { category: MegaCategory }) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 8 }}
-      transition={{ duration: 0.22, ease: "easeOut" }}
+      custom={direction}
+      variants={megaVariants}
+      initial="enter"
+      animate="center"
+      exit="exit"
+      transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
       className="absolute inset-x-0 top-full hidden border-y border-ink/10 bg-cream shadow-xl lg:block"
     >
       <div className="mx-auto grid max-w-[1440px] grid-cols-[1fr_1fr_2fr] gap-10 px-6 py-10 lg:px-10">
@@ -123,7 +145,11 @@ function MegaMenu({ category }: { category: MegaCategory }) {
 }
 
 const NAV_LINK_CLASS =
-  "text-xs font-semibold tracking-[0.18em] uppercase text-ink transition-colors hover:text-bronze-deep";
+  "relative py-1 text-xs font-semibold tracking-[0.18em] uppercase text-ink transition-colors hover:text-bronze-deep after:absolute after:-bottom-0.5 after:left-0 after:h-px after:w-full after:origin-right after:scale-x-0 after:bg-bronze after:transition-transform after:duration-300 hover:after:origin-left hover:after:scale-x-100";
+
+const NAV_LINK_ACTIVE_CLASS = "text-bronze-deep after:origin-left after:scale-x-100";
+
+const MEGA_ORDER: MegaCategory[] = ["women", "men"];
 
 export function Header() {
   const cart = useStore((s) => s.cart);
@@ -136,7 +162,30 @@ export function Header() {
   const mounted = useMounted();
   const [scrolled, setScrolled] = useState(false);
   const [mega, setMega] = useState<MegaCategory | null>(null);
+  const [megaDirection, setMegaDirection] = useState(0);
+  const megaRef = useRef<MegaCategory | null>(null);
   const [collectionsOpen, setCollectionsOpen] = useState(false);
+
+  // Switching directly from one mega menu to the other slides the panel in
+  // from the side the target menu sits on (Women -> Men slides from the
+  // right, Men -> Women from the left). Opening fresh just fades/rises.
+  const openMega = (category: MegaCategory) => {
+    const previous = megaRef.current;
+    setMegaDirection(
+      previous && previous !== category
+        ? MEGA_ORDER.indexOf(category) > MEGA_ORDER.indexOf(previous)
+          ? 1
+          : -1
+        : 0,
+    );
+    megaRef.current = category;
+    setMega(category);
+  };
+
+  const closeMega = () => {
+    megaRef.current = null;
+    setMega(null);
+  };
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -152,7 +201,7 @@ export function Header() {
     <header
       className="sticky top-0 z-40"
       onMouseLeave={() => {
-        setMega(null);
+        closeMega();
         setCollectionsOpen(false);
       }}
     >
@@ -186,7 +235,7 @@ export function Header() {
             : "border-b border-transparent bg-ivory/0",
         )}
       >
-        <div className="mx-auto flex max-w-[1440px] items-center gap-4 px-4 py-4 sm:px-6 lg:px-10">
+        <div className="mx-auto flex max-w-[1440px] items-center gap-4 px-4 py-[18px] sm:px-6 lg:px-10">
           {/* Left: mobile trigger + desktop nav */}
           <div className="flex flex-1 items-center gap-6">
             <button
@@ -201,27 +250,33 @@ export function Header() {
               className="hidden items-center gap-7 lg:flex"
               aria-label="Primary"
             >
-              <div onMouseEnter={() => { setMega("women"); setCollectionsOpen(false); }}>
-                <Link href="/category/women" className={NAV_LINK_CLASS}>
+              <div onMouseEnter={() => { openMega("women"); setCollectionsOpen(false); }}>
+                <Link
+                  href="/category/women"
+                  className={cn(NAV_LINK_CLASS, mega === "women" && NAV_LINK_ACTIVE_CLASS)}
+                >
                   Women
                 </Link>
               </div>
-              <div onMouseEnter={() => { setMega("men"); setCollectionsOpen(false); }}>
-                <Link href="/category/men" className={NAV_LINK_CLASS}>
+              <div onMouseEnter={() => { openMega("men"); setCollectionsOpen(false); }}>
+                <Link
+                  href="/category/men"
+                  className={cn(NAV_LINK_CLASS, mega === "men" && NAV_LINK_ACTIVE_CLASS)}
+                >
                   Men
                 </Link>
               </div>
               <Link
                 href="/category/accessories"
                 className={NAV_LINK_CLASS}
-                onMouseEnter={() => setMega(null)}
+                onMouseEnter={closeMega}
               >
                 Accessories
               </Link>
               <Link
                 href="/category/footwear"
                 className={NAV_LINK_CLASS}
-                onMouseEnter={() => setMega(null)}
+                onMouseEnter={closeMega}
               >
                 Footwear
               </Link>
@@ -229,7 +284,7 @@ export function Header() {
                 className="relative"
                 onMouseEnter={() => {
                   setCollectionsOpen(true);
-                  setMega(null);
+                  closeMega();
                 }}
                 onMouseLeave={() => setCollectionsOpen(false)}
               >
@@ -272,13 +327,6 @@ export function Header() {
                   ) : null}
                 </AnimatePresence>
               </div>
-              <Link
-                href="/sale"
-                className="text-xs font-semibold tracking-[0.18em] text-oxblood uppercase transition-colors hover:text-bronze-deep"
-                onMouseEnter={() => setMega(null)}
-              >
-                Sale
-              </Link>
             </nav>
           </div>
 
@@ -286,7 +334,7 @@ export function Header() {
           <Link
             href="/"
             aria-label="VELORA home"
-            className="font-display text-2xl font-semibold tracking-[0.35em] text-ink"
+            className="translate-x-[0.19em] font-display text-[27px] leading-none font-semibold tracking-[0.38em] text-ink"
           >
             VELORA
           </Link>
@@ -297,21 +345,21 @@ export function Header() {
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label="Search"
-              className="p-2 text-ink transition-colors hover:text-bronze-deep"
+              className="rounded-full p-2.5 text-ink transition-colors duration-300 hover:bg-parchment hover:text-bronze-deep"
             >
               <Search size={21} strokeWidth={1.8} />
             </button>
             <Link
               href={user ? "/account" : "/login"}
               aria-label={user ? "Your account" : "Log in"}
-              className="hidden p-2 text-ink transition-colors hover:text-bronze-deep sm:block"
+              className="hidden rounded-full p-2.5 text-ink transition-colors duration-300 hover:bg-parchment hover:text-bronze-deep sm:block"
             >
               <User size={21} strokeWidth={1.8} />
             </Link>
             <Link
               href="/wishlist"
               aria-label={`Wishlist, ${wishlistCount} items`}
-              className="relative p-2 text-ink transition-colors hover:text-bronze-deep"
+              className="relative rounded-full p-2.5 text-ink transition-colors duration-300 hover:bg-parchment hover:text-bronze-deep"
             >
               <Heart size={21} strokeWidth={1.8} />
               <CountBadge count={wishlistCount} />
@@ -320,7 +368,7 @@ export function Header() {
               type="button"
               onClick={() => setCartOpen(true)}
               aria-label={`Open bag, ${bagCount} items`}
-              className="relative p-2 text-ink transition-colors hover:text-bronze-deep"
+              className="relative rounded-full p-2.5 text-ink transition-colors duration-300 hover:bg-parchment hover:text-bronze-deep"
             >
               <ShoppingBag size={21} strokeWidth={1.8} />
               <CountBadge count={bagCount} />
@@ -328,8 +376,10 @@ export function Header() {
           </div>
         </div>
 
-        <AnimatePresence>
-          {mega ? <MegaMenu key={mega} category={mega} /> : null}
+        <AnimatePresence custom={megaDirection}>
+          {mega ? (
+            <MegaMenu key={mega} category={mega} direction={megaDirection} />
+          ) : null}
         </AnimatePresence>
       </div>
     </header>
