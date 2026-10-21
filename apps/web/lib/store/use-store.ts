@@ -43,6 +43,10 @@ export interface SignInCredentials {
 
 interface VeloraState {
   cart: CartLine[];
+  /** Lines parked outside the bag. Deliberately separate from `cart`:
+   *  every total, badge count and server-cart sync reads `cart` only, so
+   *  saved lines are never totalled, synced or checked out. */
+  savedForLater: CartLine[];
   wishlist: string[];
   recent: string[];
   recentlyViewed: string[];
@@ -58,6 +62,9 @@ interface VeloraState {
   updateQty: (key: string, qty: number) => void;
   removeLine: (key: string) => void;
   clearCart: () => void;
+  moveToSaved: (key: string) => void;
+  moveToBag: (key: string) => void;
+  removeSaved: (key: string) => void;
   toggleWishlist: (slug: string) => void;
   pushRecent: (slug: string) => void;
   recordRecentlyViewed: (slug: string) => void;
@@ -162,6 +169,7 @@ export const useStore: UseBoundStore<StoreApi<VeloraState>> = create<VeloraState
   persist(
     (set, get) => ({
       cart: [],
+      savedForLater: [],
       wishlist: [],
       recent: [],
       recentlyViewed: [],
@@ -210,6 +218,39 @@ export const useStore: UseBoundStore<StoreApi<VeloraState>> = create<VeloraState
 
       removeLine: (key) => set((s) => ({ cart: s.cart.filter((l) => l.key !== key) })),
       clearCart: () => set({ cart: [], promo: null }),
+
+      moveToSaved: (key) =>
+        set((s) => {
+          const line = s.cart.find((l) => l.key === key);
+          if (!line) return s;
+          const parked = s.savedForLater.find((l) => l.key === key);
+          return {
+            cart: s.cart.filter((l) => l.key !== key),
+            savedForLater: parked
+              ? s.savedForLater.map((l) =>
+                  l.key === key ? { ...l, qty: Math.min(9, l.qty + line.qty) } : l,
+                )
+              : [...s.savedForLater, line],
+          };
+        }),
+
+      moveToBag: (key) =>
+        set((s) => {
+          const line = s.savedForLater.find((l) => l.key === key);
+          if (!line) return s;
+          const inBag = s.cart.find((l) => l.key === key);
+          return {
+            savedForLater: s.savedForLater.filter((l) => l.key !== key),
+            cart: inBag
+              ? s.cart.map((l) =>
+                  l.key === key ? { ...l, qty: Math.min(9, l.qty + line.qty) } : l,
+                )
+              : [...s.cart, line],
+          };
+        }),
+
+      removeSaved: (key) =>
+        set((s) => ({ savedForLater: s.savedForLater.filter((l) => l.key !== key) })),
 
       toggleWishlist: (slug) => {
         const wasWishlisted = get().wishlist.includes(slug);
@@ -348,6 +389,7 @@ export const useStore: UseBoundStore<StoreApi<VeloraState>> = create<VeloraState
       name: "velora-store-v1",
       partialize: (s) => ({
         cart: s.cart,
+        savedForLater: s.savedForLater,
         wishlist: s.wishlist,
         recent: s.recent,
         recentlyViewed: s.recentlyViewed,

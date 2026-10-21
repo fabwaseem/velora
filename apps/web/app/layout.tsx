@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { CheckoutHeader } from "@/components/layout/CheckoutHeader";
 import { StorefrontChrome } from "@/components/layout/StorefrontChrome";
 import { CartDrawer } from "@/components/layout/CartDrawer";
 import { SearchOverlay } from "@/components/layout/SearchOverlay";
@@ -84,11 +85,15 @@ export default async function RootLayout({
   return (
     <html lang="en" className={`${fraunces.variable} ${manrope.variable}`}>
       <body className="min-h-dvh bg-ivory font-sans text-ink antialiased">
-        <StorefrontChrome>
+        <StorefrontChrome
+          checkoutFallback={
+            <CheckoutHeader storeName={settings?.storeName} />
+          }
+        >
           <Header settings={settings} />
         </StorefrontChrome>
         <main className="min-h-[60dvh]">{children}</main>
-        <StorefrontChrome>
+        <StorefrontChrome hideOnCheckout>
           <Footer settings={settings} />
           <CartDrawer />
           <SearchOverlay />

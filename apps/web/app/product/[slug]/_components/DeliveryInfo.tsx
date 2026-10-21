@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Banknote, CreditCard, Landmark, Truck } from "lucide-react";
+import { estimateDeliveryWindow } from "@/lib/delivery-estimate";
 import {
   fetchShippingMethods,
   type ApiShippingMethod,
@@ -24,40 +25,8 @@ const PAYMENT_ICONS: Record<string, typeof CreditCard> = {
   cod: Banknote,
 };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-const dateFmt = new Intl.DateTimeFormat("en-GB", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-});
-
-/** Parse a day range out of a shipping method's ETA text ("3–5 business
- *  days", "5-7 working days", "2 days"). Returns null when the text holds
- *  no numbers — the caller then shows the text verbatim. */
-function parseEtaDays(etaText: string): { min: number; max: number } | null {
-  const range = etaText.match(/(\d+)\s*[–—-]\s*(\d+)/);
-  if (range) {
-    const min = Number(range[1]);
-    const max = Number(range[2]);
-    if (Number.isFinite(min) && Number.isFinite(max) && max >= min) {
-      return { min, max };
-    }
-  }
-  const single = etaText.match(/(\d+)/);
-  if (single) {
-    const days = Number(single[1]);
-    if (Number.isFinite(days) && days > 0) return { min: days, max: days };
-  }
-  return null;
-}
-
 function estimateWindow(method: ApiShippingMethod): string | null {
-  const days = parseEtaDays(method.etaText);
-  if (!days) return null;
-  const now = Date.now();
-  const from = dateFmt.format(new Date(now + days.min * DAY_MS));
-  const to = dateFmt.format(new Date(now + days.max * DAY_MS));
-  return days.min === days.max ? to : `${from} – ${to}`;
+  return estimateDeliveryWindow(method.etaText);
 }
 
 /**
