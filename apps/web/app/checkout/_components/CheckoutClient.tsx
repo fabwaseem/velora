@@ -11,6 +11,7 @@ import {
   ArrowRight,
   Building2,
   Check,
+  ChevronDown,
   CreditCard,
   HandCoins,
   Loader2,
@@ -45,7 +46,9 @@ import {
 } from "@/lib/services/checkout";
 import { apiFetch, apiMode } from "@/lib/services/api-client";
 import type { PaymentMethodOption } from "@/lib/services/storefront";
-import { useStore } from "@/lib/store/use-store";
+import { useStore, type CartLine } from "@/lib/store/use-store";
+import { cn } from "@/lib/utils";
+import { CopyValueButton } from "@/components/orders/CopyValueButton";
 import {
   COUNTRIES,
   US_STATES,
@@ -96,6 +99,7 @@ export function CheckoutClient() {
   const [placing, setPlacing] = useState(false);
   const [ordered, setOrdered] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
+  const [summaryOpen, setSummaryOpen] = useState(false);
 
   const contactForm = useForm<ContactValues>({
     resolver: zodResolver(contactSchema),
@@ -349,13 +353,106 @@ export function CheckoutClient() {
   const se = shippingForm.formState.errors;
   const pe = paymentForm.formState.errors;
 
+  // One data object feeds both the desktop aside and the mobile
+  // collapsible summary, so the two can never disagree.
+  const summaryData: SummaryData = {
+    lines: cart,
+    subtotal,
+    discount: baseTotals.discount,
+    promoCode: promo?.code,
+    shippingName:
+      selectedShipMethod?.name ??
+      (method === "express" ? "Express" : "Standard"),
+    shippingCost,
+    etaText: selectedShipMethod?.etaText,
+    deliveryWindow: selectedShipWindow,
+    tax: baseTotals.tax,
+    codFee,
+    total,
+  };
+
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <p className="kicker text-bronze-deep">Checkout</p>
       <h1 className="mt-2 font-display text-4xl text-ink">Almost yours</h1>
 
+      {/* Mobile order summary — collapsible bar; the desktop aside
+          takes over from lg. */}
+      <div className="mt-6 lg:hidden">
+        <div className="border border-ink/10 bg-cream">
+          <button
+            type="button"
+            onClick={() => setSummaryOpen((open) => !open)}
+            aria-expanded={summaryOpen}
+            aria-controls="mobile-order-summary"
+            className="flex w-full items-center gap-3 px-4 py-3 text-left"
+          >
+            <ShoppingBag className="size-5 shrink-0 text-bronze-deep" />
+            <span className="min-w-0 flex-1 text-sm font-semibold text-ink">
+              Order summary{" "}
+              <span className="font-normal text-clay">
+                · {cart.length} {cart.length === 1 ? "item" : "items"}
+              </span>
+            </span>
+            <span className="font-display text-lg text-ink">
+              {formatPrice(total)}
+            </span>
+            <ChevronDown
+              className={cn(
+                "size-4 shrink-0 text-clay transition-transform duration-300",
+                summaryOpen && "rotate-180",
+              )}
+            />
+          </button>
+          <div
+            id="mobile-order-summary"
+            className={cn(
+              "grid transition-[grid-template-rows] duration-300 ease-out",
+              summaryOpen
+                ? "[grid-template-rows:1fr]"
+                : "[grid-template-rows:0fr]",
+            )}
+          >
+            <div className="overflow-hidden">
+              <div className="border-t border-ink/10 px-4 py-4">
+                <SummaryBody data={summaryData} showHeading={false} />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Compact progress below sm: step count, current step, segments.
+          The full stepper renders from sm up. */}
+      <div className="mt-8 sm:hidden">
+        <p className="flex items-baseline justify-between">
+          <span className="text-sm font-semibold text-ink">
+            Step {step + 1} of 4
+          </span>
+          <span className="text-sm text-clay">{DISPLAY_STEPS[step + 1]}</span>
+        </p>
+        <div
+          className="mt-2.5 flex gap-1.5"
+          role="progressbar"
+          aria-valuemin={1}
+          aria-valuemax={4}
+          aria-valuenow={step + 1}
+          aria-label={`Checkout step ${step + 1} of 4: ${DISPLAY_STEPS[step + 1]}`}
+        >
+          {STEP_LABELS.map((label, i) => (
+            <span
+              key={label}
+              className={cn(
+                "h-1 flex-1",
+                i < step ? "bg-bronze" : i === step ? "bg-ink" : "bg-ink/15",
+              )}
+            />
+          ))}
+        </div>
+      </div>
+
       <ol
-        className="mt-8 flex flex-wrap items-center gap-x-2 gap-y-3"
+        className="mt-8 hidden flex-wrap items-center gap-x-2 gap-y-3 sm:flex"
         aria-label="Checkout progress"
       >
         {DISPLAY_STEPS.map((label, i) => {
@@ -449,6 +546,7 @@ export function CheckoutClient() {
                   <Input
                     id="co-email"
                     type="email"
+                    inputMode="email"
                     autoComplete="email"
                     className="mt-2 h-11 rounded-none bg-ivory"
                     placeholder="you@example.com"
@@ -481,6 +579,7 @@ export function CheckoutClient() {
                   <Input
                     id="co-phone"
                     type="tel"
+                    inputMode="tel"
                     autoComplete="tel"
                     className="mt-2 h-11 rounded-none bg-ivory"
                     placeholder="Helpful for delivery updates"
@@ -560,6 +659,7 @@ export function CheckoutClient() {
                   <Label htmlFor="sh-zip">ZIP / postcode</Label>
                   <Input
                     id="sh-zip"
+                    inputMode="numeric"
                     autoComplete="postal-code"
                     className="mt-2 h-11 rounded-none bg-ivory"
                     {...shippingForm.register("zip")}
@@ -736,14 +836,30 @@ export function CheckoutClient() {
                       <dt className="text-clay">Account title</dt>
                       <dd className="font-semibold">{selectedPayMethod.bank.accountTitle}</dd>
                     </div>
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-clay">Account number</dt>
-                      <dd className="font-mono font-semibold">{selectedPayMethod.bank.accountNumber}</dd>
+                    <div className="flex items-center justify-between gap-4">
+                      <dt className="shrink-0 text-clay">Account number</dt>
+                      <dd className="flex min-w-0 items-center">
+                        <span className="font-mono font-semibold break-all">
+                          {selectedPayMethod.bank.accountNumber}
+                        </span>
+                        <CopyValueButton
+                          value={selectedPayMethod.bank.accountNumber}
+                          label="Account number"
+                        />
+                      </dd>
                     </div>
                     {selectedPayMethod.bank.iban ? (
-                      <div className="flex justify-between gap-4">
-                        <dt className="text-clay">IBAN</dt>
-                        <dd className="font-mono font-semibold">{selectedPayMethod.bank.iban}</dd>
+                      <div className="flex items-center justify-between gap-4">
+                        <dt className="shrink-0 text-clay">IBAN</dt>
+                        <dd className="flex min-w-0 items-center">
+                          <span className="font-mono font-semibold break-all">
+                            {selectedPayMethod.bank.iban}
+                          </span>
+                          <CopyValueButton
+                            value={selectedPayMethod.bank.iban}
+                            label="IBAN"
+                          />
+                        </dd>
                       </div>
                     ) : null}
                   </dl>
@@ -985,89 +1101,8 @@ export function CheckoutClient() {
           )}
         </div>
 
-        <aside className="h-fit border border-ink/10 bg-cream p-6">
-          <h2 className="font-display text-xl text-ink">
-            Your bag ({cart.length})
-          </h2>
-          <ul className="mt-4 space-y-3">
-            {cart.map((line) => (
-              <li key={line.key} className="flex items-center gap-3">
-                <span className="relative block h-14 w-11 shrink-0 overflow-hidden bg-parchment">
-                  <Image
-                    src={line.image}
-                    alt={line.name}
-                    fill
-                    sizes="44px"
-                    className="object-cover"
-                  />
-                </span>
-                <span className="flex-1 text-sm">
-                  <span className="block font-semibold text-ink">{line.name}</span>
-                  <span className="block text-xs text-clay">
-                    {line.size} · {line.color} · ×{line.qty}
-                  </span>
-                </span>
-                <span className="text-sm font-semibold">
-                  {formatPrice(line.price * line.qty)}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <dl className="mt-5 space-y-2.5 border-t border-ink/10 pt-4 text-sm">
-            <div className="flex justify-between">
-              <dt className="text-clay">Subtotal</dt>
-              <dd className="font-semibold">{formatPrice(subtotal)}</dd>
-            </div>
-            {baseTotals.discount > 0 && (
-              <div className="flex justify-between">
-                <dt className="text-clay">
-                  Discount{promo ? ` (${promo.code})` : ""}
-                </dt>
-                <dd className="font-semibold text-bronze-deep">
-                  −{formatPrice(baseTotals.discount)}
-                </dd>
-              </div>
-            )}
-            <div className="flex justify-between">
-              <dt className="text-clay">
-                Shipping (
-                {selectedShipMethod?.name ??
-                  (method === "express" ? "Express" : "Standard")}
-                )
-              </dt>
-              <dd className="font-semibold">
-                {shippingCost === 0 ? "Free" : formatPrice(shippingCost)}
-              </dd>
-            </div>
-            {selectedShipMethod && (
-              <p className="-mt-1 text-xs text-clay">
-                {selectedShipMethod.etaText}
-                {selectedShipWindow ? (
-                  <>
-                    {" "}
-                    · Estimated delivery{" "}
-                    <span className="font-semibold text-ink">
-                      {selectedShipWindow}
-                    </span>
-                  </>
-                ) : null}
-              </p>
-            )}
-            <div className="flex justify-between">
-              <dt className="text-clay">Estimated tax (8%)</dt>
-              <dd className="font-semibold">{formatPrice(baseTotals.tax)}</dd>
-            </div>
-            {codFee > 0 && (
-              <div className="flex justify-between">
-                <dt className="text-clay">Cash on Delivery fee</dt>
-                <dd className="font-semibold">{formatPrice(codFee)}</dd>
-              </div>
-            )}
-            <div className="flex justify-between border-t border-ink/10 pt-3 text-base">
-              <dt className="font-semibold">Total</dt>
-              <dd className="font-display text-xl">{formatPrice(total)}</dd>
-            </div>
-          </dl>
+        <aside className="hidden h-fit border border-ink/10 bg-cream p-6 lg:block">
+          <SummaryBody data={summaryData} showHeading />
         </aside>
       </div>
     </div>
@@ -1134,5 +1169,114 @@ function ReviewBlock({
         Edit
       </button>
     </div>
+  );
+}
+
+/** Everything the order summary shows, computed once in CheckoutClient
+ *  (calcTotals stays the single source of totals) and shared by the
+ *  desktop aside and the mobile collapsible summary bar. */
+interface SummaryData {
+  lines: CartLine[];
+  subtotal: number;
+  discount: number;
+  promoCode?: string;
+  shippingName: string;
+  shippingCost: number;
+  etaText?: string;
+  deliveryWindow?: string | null;
+  tax: number;
+  codFee: number;
+  total: number;
+}
+
+function SummaryBody({
+  data,
+  showHeading,
+}: {
+  data: SummaryData;
+  showHeading: boolean;
+}) {
+  return (
+    <>
+      {showHeading && (
+        <h2 className="font-display text-xl text-ink">
+          Your bag ({data.lines.length})
+        </h2>
+      )}
+      <ul className={showHeading ? "mt-4 space-y-3" : "space-y-3"}>
+        {data.lines.map((line) => (
+          <li key={line.key} className="flex items-center gap-3">
+            <span className="relative block h-14 w-11 shrink-0 overflow-hidden bg-parchment">
+              <Image
+                src={line.image}
+                alt={line.name}
+                fill
+                sizes="44px"
+                className="object-cover"
+              />
+            </span>
+            <span className="min-w-0 flex-1 text-sm">
+              <span className="block font-semibold text-ink">{line.name}</span>
+              <span className="block text-xs text-clay">
+                {line.size} · {line.color} · ×{line.qty}
+              </span>
+            </span>
+            <span className="text-sm font-semibold">
+              {formatPrice(line.price * line.qty)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <dl className="mt-5 space-y-2.5 border-t border-ink/10 pt-4 text-sm">
+        <div className="flex justify-between">
+          <dt className="text-clay">Subtotal</dt>
+          <dd className="font-semibold">{formatPrice(data.subtotal)}</dd>
+        </div>
+        {data.discount > 0 && (
+          <div className="flex justify-between">
+            <dt className="text-clay">
+              Discount{data.promoCode ? ` (${data.promoCode})` : ""}
+            </dt>
+            <dd className="font-semibold text-bronze-deep">
+              −{formatPrice(data.discount)}
+            </dd>
+          </div>
+        )}
+        <div className="flex justify-between">
+          <dt className="text-clay">Shipping ({data.shippingName})</dt>
+          <dd className="font-semibold">
+            {data.shippingCost === 0 ? "Free" : formatPrice(data.shippingCost)}
+          </dd>
+        </div>
+        {data.etaText && (
+          <p className="-mt-1 text-xs text-clay">
+            {data.etaText}
+            {data.deliveryWindow ? (
+              <>
+                {" "}
+                · Estimated delivery{" "}
+                <span className="font-semibold text-ink">
+                  {data.deliveryWindow}
+                </span>
+              </>
+            ) : null}
+          </p>
+        )}
+        <div className="flex justify-between">
+          <dt className="text-clay">Estimated tax (8%)</dt>
+          <dd className="font-semibold">{formatPrice(data.tax)}</dd>
+        </div>
+        {data.codFee > 0 && (
+          <div className="flex justify-between">
+            <dt className="text-clay">Cash on Delivery fee</dt>
+            <dd className="font-semibold">{formatPrice(data.codFee)}</dd>
+          </div>
+        )}
+        <div className="flex justify-between border-t border-ink/10 pt-3 text-base">
+          <dt className="font-semibold">Total</dt>
+          <dd className="font-display text-xl">{formatPrice(data.total)}</dd>
+        </div>
+      </dl>
+    </>
   );
 }

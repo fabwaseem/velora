@@ -15,7 +15,7 @@ export default function AccountLayout({
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <AccountGate>
-        <div className="grid gap-8 lg:grid-cols-[280px_1fr]">
+        <div className="grid gap-6 lg:grid-cols-[280px_1fr] lg:gap-8">
           <AccountSidebar />
           <div className="min-w-0">{children}</div>
         </div>

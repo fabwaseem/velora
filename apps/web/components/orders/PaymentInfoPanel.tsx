@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import type { OrderDto } from "@repo/contracts";
 
 import { Button } from "@/components/ui/button";
+import { CopyValueButton } from "./CopyValueButton";
 import { API_URL, apiFetch, apiMode } from "@/lib/services/api-client";
 import { formatPrice } from "@/lib/format";
 import type { PaymentMethodOption } from "@/lib/services/storefront";
@@ -160,14 +161,27 @@ export function PaymentInfoPanel({ orderNumber }: { orderNumber: string }) {
             <dt className="text-clay">Account title</dt>
             <dd className="font-semibold">{bank.accountTitle}</dd>
           </div>
-          <div className="flex justify-between gap-4">
-            <dt className="text-clay">Account number</dt>
-            <dd className="font-mono font-semibold">{bank.accountNumber}</dd>
+          <div className="flex items-center justify-between gap-4">
+            <dt className="shrink-0 text-clay">Account number</dt>
+            <dd className="flex min-w-0 items-center">
+              <span className="font-mono font-semibold break-all">
+                {bank.accountNumber}
+              </span>
+              <CopyValueButton
+                value={bank.accountNumber}
+                label="Account number"
+              />
+            </dd>
           </div>
           {bank.iban ? (
-            <div className="flex justify-between gap-4">
-              <dt className="text-clay">IBAN</dt>
-              <dd className="font-mono font-semibold">{bank.iban}</dd>
+            <div className="flex items-center justify-between gap-4">
+              <dt className="shrink-0 text-clay">IBAN</dt>
+              <dd className="flex min-w-0 items-center">
+                <span className="font-mono font-semibold break-all">
+                  {bank.iban}
+                </span>
+                <CopyValueButton value={bank.iban} label="IBAN" />
+              </dd>
             </div>
           ) : null}
           <div className="flex justify-between gap-4">

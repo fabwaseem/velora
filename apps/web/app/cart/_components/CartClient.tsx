@@ -137,7 +137,7 @@ export function CartClient() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full max-w-7xl px-4 pt-10 pb-[calc(9rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pb-10">
       <p className="kicker text-bronze-deep">Your bag</p>
       <h1 className="mt-2 font-display text-4xl text-ink">
         {cart.length} {cart.length === 1 ? "piece" : "pieces"}, considered
@@ -349,6 +349,28 @@ export function CartClient() {
       </div>
 
       <CartUpsells />
+
+      {/* Mobile sticky checkout bar — rides above the bottom nav
+          (56px + safe-area) so the total and the way out are always
+          in thumb reach; the aside stays the desktop pattern. */}
+      <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 border-t border-ink/10 bg-ivory/95 backdrop-blur-md lg:hidden">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+          <div className="min-w-0 text-sm">
+            <p className="text-xs text-clay">
+              Subtotal {formatPrice(subtotal)}
+            </p>
+            <p className="font-display text-lg leading-tight text-ink">
+              Total {formatPrice(totals.total)}
+            </p>
+          </div>
+          <Link
+            href="/checkout"
+            className="inline-flex h-11 shrink-0 items-center gap-2 bg-ink px-6 text-sm font-semibold tracking-wide text-ivory uppercase transition-all hover:bg-ink-2 active:scale-[0.99]"
+          >
+            Checkout <ArrowRight className="size-4" />
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

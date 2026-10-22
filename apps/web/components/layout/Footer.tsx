@@ -117,12 +117,12 @@ function FooterColumn({
   return (
     <nav aria-label={heading}>
       <p className="kicker mb-4 text-bronze-soft">{heading}</p>
-      <ul className="space-y-2.5">
+      <ul className="space-y-3.5 lg:space-y-2.5">
         {links.map((link) => (
           <li key={link.label}>
             <Link
               href={link.href}
-              className="text-sm text-ivory/70 transition-colors hover:text-ivory"
+              className="inline-block py-0.5 text-sm text-ivory/70 transition-colors hover:text-ivory lg:py-0"
             >
               {link.label}
             </Link>
@@ -235,6 +235,7 @@ export function Footer({
                 <div className="flex">
                   <Input
                     type="email"
+                    inputMode="email"
                     value={email}
                     onChange={(event) => {
                       setEmail(event.target.value);

@@ -142,7 +142,7 @@ export default function AccountOrderDetailPage({
             <Button
               type="button"
               onClick={buyAgain}
-              className="h-10 rounded-none bg-ink text-ivory hover:bg-ink-2"
+              className="h-11 rounded-none bg-ink text-ivory hover:bg-ink-2 lg:h-10"
             >
               <ShoppingBag className="size-4" /> Buy it again
             </Button>
@@ -150,7 +150,7 @@ export default function AccountOrderDetailPage({
               type="button"
               variant="outline"
               onClick={() => window.print()}
-              className="h-10 rounded-none"
+              className="h-11 rounded-none lg:h-10"
             >
               <Printer className="size-4" /> Print invoice
             </Button>

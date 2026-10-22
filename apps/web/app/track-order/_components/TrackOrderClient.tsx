@@ -101,6 +101,7 @@ export function TrackOrderClient() {
             <Input
               id="track-email"
               type="email"
+              inputMode="email"
               placeholder="you@example.com"
               className="mt-2 h-11 rounded-none bg-ivory"
               {...form.register("email")}
