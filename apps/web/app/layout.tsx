@@ -12,6 +12,7 @@ import { QuickView } from "@/components/product/QuickView";
 import { MobileMenu } from "@/components/layout/MobileMenu";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { ScrollToTop } from "@/components/layout/ScrollToTop";
+import { ScrollManager } from "@/components/layout/ScrollManager";
 import { Toaster } from "@/components/ui/sonner";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { storefrontGraphJsonLd } from "@/lib/seo";
@@ -107,6 +108,7 @@ export default async function RootLayout({
           Skip to content
         </a>
         <JsonLd data={storefrontGraphJsonLd(settings)} />
+        <ScrollManager />
         <StorefrontChrome
           checkoutFallback={
             <CheckoutHeader storeName={settings?.storeName} />

@@ -187,7 +187,9 @@ export default async function CategoryPage({
       <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-[260px_1fr]">
           <aside className="hidden lg:block">
-            <div className="sticky top-28">{panel("cat-desktop")}</div>
+            <div className="scrollbar-thin sticky top-28 max-h-[calc(100dvh-8.5rem)] overflow-y-auto overscroll-contain pr-3 pb-2">
+              {panel("cat-desktop")}
+            </div>
           </aside>
 
           <div>
