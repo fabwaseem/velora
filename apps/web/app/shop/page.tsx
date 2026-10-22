@@ -6,7 +6,7 @@ import {
   fetchCollections,
   fetchProducts,
 } from "@/lib/services/catalog";
-import { applyFilters, parseFilters } from "@/lib/shop/filter";
+import { applyFilters, parseFilters, toFilterIndex } from "@/lib/shop/filter";
 import type { Product } from "@/lib/data/types";
 import { ProductCard } from "@/components/product/ProductCard";
 import { FilterPanel, type FilterColour } from "@/components/shop/FilterPanel";
@@ -114,11 +114,26 @@ export default async function ShopPage({
 
           <div>
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-              <MobileFilterSheet resultCount={results.length}>
-                {panel("mobile")}
-              </MobileFilterSheet>
-              <div className="hidden lg:block" aria-hidden="true" />
-              <SortSelect sort={filters.sort} />
+              <MobileFilterSheet
+                filters={filters}
+                countIndex={toFilterIndex(allProducts)}
+                counts={{
+                  categories: categoryCounts,
+                  collections: collectionCounts,
+                  brands: brandCounts,
+                }}
+                sizes={sizes}
+                colors={Array.from(colourMap.values())}
+                categoryLabels={labels}
+                collectionLabels={labels}
+                idPrefix="mobile"
+              />
+              <p className="text-sm text-clay lg:hidden" role="status">
+                {results.length} {results.length === 1 ? "piece" : "pieces"}
+              </p>
+              <div className="hidden lg:block">
+                <SortSelect sort={filters.sort} />
+              </div>
             </div>
 
             <div className="mb-8">
@@ -126,7 +141,7 @@ export default async function ShopPage({
             </div>
 
             {results.length > 0 ? (
-              <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-5 xl:grid-cols-3">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-5 md:grid-cols-3">
                 {results.map((product) => (
                   <ProductCard key={product.slug} product={product} />
                 ))}

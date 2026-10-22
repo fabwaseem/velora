@@ -1,4 +1,4 @@
-import type { CategorySlug, Product } from "../data/types";
+import type { BadgeKind, CategorySlug, Product } from "../data/types";
 
 export type SortKey = "featured" | "price-asc" | "price-desc" | "rating" | "newest";
 
@@ -38,7 +38,65 @@ export const DEFAULT_FILTERS: ShopFilters = {
 const CATEGORY_SLUGS: CategorySlug[] = ["women", "men", "accessories", "footwear"];
 const SORT_KEYS: SortKey[] = ["featured", "price-asc", "price-desc", "rating", "newest"];
 
-export function applyFilters(products: Product[], f: ShopFilters): Product[] {
+/**
+ * The subset of Product that applyFilters reads. The mobile filter sheet
+ * receives projections of the catalogue in this shape so it can count a
+ * draft filter set locally — instantly, with no extra fetch — using the
+ * exact same logic as the page itself.
+ */
+export interface FilterIndexEntry {
+  name: string;
+  brandLine: string;
+  category: CategorySlug;
+  collectionSlugs: string[];
+  colors: { name: string }[];
+  sizes: string[];
+  price: number;
+  compareAtPrice?: number;
+  rating: number;
+  inStock: boolean;
+  badges: BadgeKind[];
+  soldCount: number;
+  createdAt: string;
+}
+
+export function toFilterIndex(products: readonly Product[]): FilterIndexEntry[] {
+  return products.map((p) => ({
+    name: p.name,
+    brandLine: p.brandLine,
+    category: p.category,
+    collectionSlugs: p.collectionSlugs,
+    colors: p.colors.map((c) => ({ name: c.name })),
+    sizes: p.sizes,
+    price: p.price,
+    compareAtPrice: p.compareAtPrice,
+    rating: p.rating,
+    inStock: p.inStock,
+    badges: p.badges,
+    soldCount: p.soldCount,
+    createdAt: p.createdAt,
+  }));
+}
+
+/** Number of active filter groups (drives the Filters button badge). */
+export function countActiveFilters(f: ShopFilters): number {
+  let n = 0;
+  if (f.categories.length > 0) n += 1;
+  if (f.collections.length > 0) n += 1;
+  if (f.colors.length > 0) n += 1;
+  if (f.sizes.length > 0) n += 1;
+  if (f.brands.length > 0) n += 1;
+  if (f.minPrice > PRICE_FLOOR || f.maxPrice < PRICE_CEIL) n += 1;
+  if (f.minRating > 0) n += 1;
+  if (f.inStockOnly) n += 1;
+  if (f.onSaleOnly) n += 1;
+  return n;
+}
+
+export function applyFilters<T extends FilterIndexEntry>(
+  products: readonly T[],
+  f: ShopFilters,
+): T[] {
   const q = f.q.trim().toLowerCase();
   const out = products.filter((p) => {
     if (q) {

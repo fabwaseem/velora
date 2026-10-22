@@ -102,7 +102,7 @@ export function CartDrawer() {
             <FreeShippingProgress className="border-b border-ink/10 px-5 py-4" />
 
             {/* Lines + saved */}
-            <div className="flex-1 overflow-y-auto">
+            <div className="flex-1 overflow-y-auto pb-2">
             <ul className="divide-y divide-ink/10 px-5">
               <AnimatePresence initial={false}>
               {cart.map((line) => (
@@ -143,7 +143,7 @@ export function CartDrawer() {
                           {line.brandLine}
                         </p>
                       </div>
-                      <span className="flex shrink-0 items-start">
+                      <span className="flex shrink-0 items-start gap-1">
                         <button
                           type="button"
                           onClick={() => {
@@ -151,7 +151,7 @@ export function CartDrawer() {
                             toast.success(`${line.name} saved for later.`);
                           }}
                           aria-label={`Save ${line.name} for later`}
-                          className="p-1 text-clay transition-colors hover:text-bronze-deep"
+                          className="p-3 text-clay transition-colors hover:text-bronze-deep"
                         >
                           <Bookmark size={16} strokeWidth={1.8} />
                         </button>
@@ -159,7 +159,7 @@ export function CartDrawer() {
                           type="button"
                           onClick={() => removeLine(line.key)}
                           aria-label={`Remove ${line.name} from bag`}
-                          className="p-1 text-clay transition-colors hover:text-oxblood"
+                          className="p-3 text-clay transition-colors hover:text-oxblood"
                         >
                           <Trash2 size={16} strokeWidth={1.8} />
                         </button>
@@ -175,7 +175,7 @@ export function CartDrawer() {
                           onClick={() => updateQty(line.key, line.qty - 1)}
                           disabled={line.qty <= 1}
                           aria-label={`Decrease quantity of ${line.name}`}
-                          className="flex size-8 items-center justify-center text-ink transition-colors hover:bg-parchment disabled:opacity-40"
+                          className="flex size-11 items-center justify-center text-ink transition-colors hover:bg-parchment disabled:opacity-40"
                         >
                           <Minus size={14} />
                         </button>
@@ -184,7 +184,7 @@ export function CartDrawer() {
                           initial={{ scale: 1.35 }}
                           animate={{ scale: 1 }}
                           transition={{ duration: 0.3, ease: "easeOut" }}
-                          className="w-8 text-center text-sm font-semibold"
+                          className="w-10 text-center text-sm font-semibold"
                           aria-label={`Quantity ${line.qty}`}
                         >
                           {line.qty}
@@ -193,7 +193,7 @@ export function CartDrawer() {
                           type="button"
                           onClick={() => updateQty(line.key, line.qty + 1)}
                           aria-label={`Increase quantity of ${line.name}`}
-                          className="flex size-8 items-center justify-center text-ink transition-colors hover:bg-parchment"
+                          className="flex size-11 items-center justify-center text-ink transition-colors hover:bg-parchment"
                         >
                           <Plus size={14} />
                         </button>
@@ -225,8 +225,10 @@ export function CartDrawer() {
             />
             </div>
 
-            {/* Footer */}
-            <div className="border-t border-ink/10 px-5 py-5">
+            {/* Footer — bottom padding never drops below 20px but grows
+                to clear the iPhone gesture bar (pb-safe alone would
+                replace the padding with the raw inset, so use max()). */}
+            <div className="border-t border-ink/10 px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
               {promo ? (
                 <div className="mb-4 flex items-center justify-between border border-bronze/40 bg-bronze-soft/25 px-3 py-2.5">
                   <span className="inline-flex items-center gap-2 text-sm font-semibold text-ink">
@@ -241,7 +243,7 @@ export function CartDrawer() {
                     type="button"
                     aria-label="Remove promo code"
                     onClick={() => setPromo(null)}
-                    className="text-clay transition-colors hover:text-oxblood"
+                    className="-m-2 p-2 text-clay transition-colors hover:text-oxblood"
                   >
                     <X className="size-4" />
                   </button>

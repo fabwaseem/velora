@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/select";
 import type { SortKey } from "@/lib/shop/filter";
 
-const SORT_OPTIONS: { value: SortKey; label: string }[] = [
+export const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: "featured", label: "Featured" },
   { value: "newest", label: "Newest" },
   { value: "price-asc", label: "Price: Low to High" },

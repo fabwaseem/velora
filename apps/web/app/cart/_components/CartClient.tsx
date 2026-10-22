@@ -150,19 +150,19 @@ export function CartClient() {
               <li key={line.key} className="flex gap-4 py-5 sm:gap-6">
                 <Link
                   href={`/product/${line.slug}`}
-                  className="relative block h-[120px] w-24 shrink-0 overflow-hidden bg-parchment"
+                  className="relative block h-20 w-16 shrink-0 overflow-hidden bg-parchment sm:h-[120px] sm:w-24"
                 >
                   <Image
                     src={line.image}
                     alt={line.name}
                     fill
-                    sizes="96px"
+                    sizes="(max-width: 639px) 64px, 96px"
                     className="object-cover"
                   />
                 </Link>
-                <div className="flex flex-1 flex-col">
+                <div className="flex min-w-0 flex-1 flex-col">
                   <div className="flex items-start justify-between gap-4">
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-[11px] font-semibold tracking-[0.2em] text-clay uppercase">
                         {line.brandLine}
                       </p>
@@ -179,16 +179,17 @@ export function CartClient() {
                     <Price
                       price={line.price}
                       compareAtPrice={line.compareAtPrice}
+                      className="shrink-0"
                     />
                   </div>
-                  <div className="mt-auto flex items-center justify-between pt-4">
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-4">
                     <div className="inline-flex items-center border border-ink/15">
                       <button
                         type="button"
                         aria-label="Decrease quantity"
                         disabled={line.qty <= 1}
                         onClick={() => updateQty(line.key, line.qty - 1)}
-                        className="flex size-9 items-center justify-center text-ink transition-colors hover:bg-parchment disabled:opacity-40"
+                        className="flex size-11 items-center justify-center text-ink transition-colors hover:bg-parchment disabled:opacity-40"
                       >
                         <Minus className="size-4" />
                       </button>
@@ -199,26 +200,26 @@ export function CartClient() {
                         type="button"
                         aria-label="Increase quantity"
                         onClick={() => updateQty(line.key, line.qty + 1)}
-                        className="flex size-9 items-center justify-center text-ink transition-colors hover:bg-parchment"
+                        className="flex size-11 items-center justify-center text-ink transition-colors hover:bg-parchment"
                       >
                         <Plus className="size-4" />
                       </button>
                     </div>
-                    <span className="flex items-center gap-4">
+                    <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
                       <button
                         type="button"
                         onClick={() => {
                           moveToSaved(line.key);
                           toast.success(`${line.name} saved for later.`);
                         }}
-                        className="inline-flex items-center gap-1.5 text-sm text-clay transition-colors hover:text-bronze-deep"
+                        className="inline-flex items-center gap-1.5 py-2 text-sm text-clay transition-colors hover:text-bronze-deep"
                       >
                         <Bookmark className="size-4" /> Save for later
                       </button>
                       <button
                         type="button"
                         onClick={() => handleRemove(line.key, line.name)}
-                        className="inline-flex items-center gap-1.5 text-sm text-clay transition-colors hover:text-oxblood"
+                        className="inline-flex items-center gap-1.5 py-2 text-sm text-clay transition-colors hover:text-oxblood"
                       >
                         <Trash2 className="size-4" /> Remove
                       </button>
@@ -253,7 +254,7 @@ export function CartClient() {
                   type="button"
                   aria-label="Remove promo code"
                   onClick={() => setPromo(null)}
-                  className="text-clay transition-colors hover:text-oxblood"
+                  className="-m-2 p-2 text-clay transition-colors hover:text-oxblood"
                 >
                   <X className="size-4" />
                 </button>

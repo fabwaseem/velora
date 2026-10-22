@@ -14,7 +14,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
-import { PRICE_CEIL, PRICE_FLOOR, type ShopFilters } from "@/lib/shop/filter";
+import {
+  DEFAULT_FILTERS,
+  PRICE_CEIL,
+  PRICE_FLOOR,
+  type ShopFilters,
+} from "@/lib/shop/filter";
 import { formatPrice } from "@/lib/format";
 
 export interface FilterColour {
@@ -24,6 +29,13 @@ export interface FilterColour {
 
 export interface FilterPanelProps {
   filters: ShopFilters;
+  /**
+   * Controlled mode: when provided, every edit calls this with the next
+   * filter set instead of pushing to the URL. Used by the mobile filter
+   * sheet, which edits a draft and commits once on Apply. The desktop
+   * sidebar omits it and keeps the immediate URL behaviour.
+   */
+  onFiltersChange?: (next: ShopFilters) => void;
   counts: {
     categories: Record<string, number>;
     collections: Record<string, number>;
@@ -67,8 +79,51 @@ const RATING_OPTIONS: { value: number; label: string }[] = [
   { value: 4.5, label: "4.5+" },
 ];
 
+/**
+ * Full draft reset used by the mobile sheet (its Reset button and the
+ * panel's own Clear all share it, so both controls behave identically):
+ * every filter and the sort return to defaults, preserving only the
+ * search query, which is not a sheet control.
+ */
+export function resetDraftFilters(filters: ShopFilters): ShopFilters {
+  return { ...DEFAULT_FILTERS, q: filters.q };
+}
+
+/** Serialize a filter set into URL search params, starting from `base`
+ *  so unrelated params (search query, tracking) survive the write. */
+export function filtersToSearchParams(
+  f: ShopFilters,
+  base: URLSearchParams,
+): URLSearchParams {
+  const params = new URLSearchParams(base.toString());
+  const setList = (key: string, values: string[]) => {
+    if (values.length > 0) params.set(key, values.join(","));
+    else params.delete(key);
+  };
+  setList(FILTER_PARAMS.categories, f.categories);
+  setList(FILTER_PARAMS.collections, f.collections);
+  setList(FILTER_PARAMS.colors, f.colors);
+  setList(FILTER_PARAMS.sizes, f.sizes);
+  setList(FILTER_PARAMS.brands, f.brands);
+  params.delete(FILTER_PARAMS.legacyMaxPrice);
+  if (f.minPrice > PRICE_FLOOR) params.set(FILTER_PARAMS.minPrice, String(f.minPrice));
+  else params.delete(FILTER_PARAMS.minPrice);
+  if (f.maxPrice < PRICE_CEIL) params.set(FILTER_PARAMS.maxPrice, String(f.maxPrice));
+  else params.delete(FILTER_PARAMS.maxPrice);
+  if (f.minRating > 0) params.set(FILTER_PARAMS.minRating, String(f.minRating));
+  else params.delete(FILTER_PARAMS.minRating);
+  if (f.inStockOnly) params.set(FILTER_PARAMS.inStockOnly, "1");
+  else params.delete(FILTER_PARAMS.inStockOnly);
+  if (f.onSaleOnly) params.set(FILTER_PARAMS.onSale, "1");
+  else params.delete(FILTER_PARAMS.onSale);
+  if (f.sort !== "featured") params.set(FILTER_PARAMS.sort, f.sort);
+  else params.delete(FILTER_PARAMS.sort);
+  return params;
+}
+
 export function FilterPanel({
   filters,
+  onFiltersChange,
   counts,
   lockCategory = false,
   idPrefix = "filter",
@@ -77,6 +132,7 @@ export function FilterPanel({
   categoryLabels = {},
   collectionLabels = {},
 }: FilterPanelProps) {
+  const controlled = onFiltersChange !== undefined;
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -122,21 +178,42 @@ export function FilterPanel({
     });
   }
 
-  function toggleValue(list: string[], value: string, key: string) {
+  type ListField = "categories" | "collections" | "colors" | "sizes" | "brands";
+
+  function toggleValue(field: ListField, value: string) {
+    const list = filters[field] as string[];
     const next = list.includes(value)
       ? list.filter((item) => item !== value)
       : [...list, value];
-    setListParam(key, next);
+    if (controlled) {
+      onFiltersChange({ ...filters, [field]: next } as ShopFilters);
+    } else {
+      setListParam(FILTER_PARAMS[field], next);
+    }
   }
 
-  function setFlag(key: string, on: boolean) {
+  function setFlagParam(key: string, on: boolean) {
     pushParams((params) => {
       if (on) params.set(key, "1");
       else params.delete(key);
     });
   }
 
+  function setFlag(field: "inStockOnly" | "onSaleOnly", on: boolean) {
+    if (controlled) {
+      onFiltersChange({ ...filters, [field]: on });
+    } else if (field === "inStockOnly") {
+      setFlagParam(FILTER_PARAMS.inStockOnly, on);
+    } else {
+      setFlagParam(FILTER_PARAMS.onSale, on);
+    }
+  }
+
   function writeRange(min: number, max: number) {
+    if (controlled) {
+      onFiltersChange({ ...filters, minPrice: min, maxPrice: max });
+      return;
+    }
     pushParams((params) => {
       params.delete(FILTER_PARAMS.legacyMaxPrice);
       if (min > PRICE_FLOOR) params.set(FILTER_PARAMS.minPrice, String(min));
@@ -156,14 +233,31 @@ export function FilterPanel({
     writeRange(min, max);
   }
 
-  function handleSliderChange(value: number | readonly number[]) {
+  function parseSliderValue(value: number | readonly number[]): [number, number] {
     const pair = Array.isArray(value) ? value : [PRICE_FLOOR, value];
     const lo = Math.min(pair[0] ?? PRICE_FLOOR, pair[1] ?? PRICE_CEIL);
     const hi = Math.max(pair[0] ?? PRICE_FLOOR, pair[1] ?? PRICE_CEIL);
+    return [lo, hi];
+  }
+
+  function handleSliderChange(value: number | readonly number[]) {
+    const [lo, hi] = parseSliderValue(value);
     setRangeDraft([lo, hi]);
     setMinText(String(lo));
     setMaxText(String(hi));
-    commitRange(lo, hi);
+    // URL mode commits (debounced) as the thumb moves. Controlled mode
+    // only moves the local draft visuals — the draft itself (and the
+    // sheet's live count) updates once, on release, in handleSliderCommit.
+    if (!controlled) commitRange(lo, hi);
+  }
+
+  function handleSliderCommit(value: number | readonly number[]) {
+    if (!controlled) return;
+    const [lo, hi] = parseSliderValue(value);
+    setRangeDraft([lo, hi]);
+    setMinText(String(lo));
+    setMaxText(String(hi));
+    writeRange(lo, hi);
   }
 
   function handleBoundCommit(which: "min" | "max") {
@@ -184,6 +278,10 @@ export function FilterPanel({
   }
 
   function setRating(value: number) {
+    if (controlled) {
+      onFiltersChange({ ...filters, minRating: value });
+      return;
+    }
     pushParams((params) => {
       if (value > 0) params.set(FILTER_PARAMS.minRating, String(value));
       else params.delete(FILTER_PARAMS.minRating);
@@ -191,6 +289,10 @@ export function FilterPanel({
   }
 
   function clearAll() {
+    if (controlled) {
+      onFiltersChange(resetDraftFilters(filters));
+      return;
+    }
     router.push(pathname, { scroll: false });
   }
 
@@ -243,12 +345,12 @@ export function FilterPanel({
                   const id = `${idPrefix}-cat-${slug}`;
                   const checked = (filters.categories as string[]).includes(slug);
                   return (
-                    <li key={slug} className="-mx-1 flex items-center gap-2.5 rounded-sm px-1 py-0.5 transition-colors duration-200 hover:bg-parchment/70">
+                    <li key={slug} className="-mx-1 flex items-center gap-2.5 rounded-sm px-1 py-2 transition-colors duration-200 hover:bg-parchment/70">
                       <Checkbox
                         id={id}
                         checked={checked}
                         onCheckedChange={() =>
-                          toggleValue(filters.categories, slug, FILTER_PARAMS.categories)
+                          toggleValue("categories", slug)
                         }
                       />
                       <Label
@@ -277,12 +379,12 @@ export function FilterPanel({
                   const id = `${idPrefix}-col-${slug}`;
                   const checked = filters.collections.includes(slug);
                   return (
-                    <li key={slug} className="-mx-1 flex items-center gap-2.5 rounded-sm px-1 py-0.5 transition-colors duration-200 hover:bg-parchment/70">
+                    <li key={slug} className="-mx-1 flex items-center gap-2.5 rounded-sm px-1 py-2 transition-colors duration-200 hover:bg-parchment/70">
                       <Checkbox
                         id={id}
                         checked={checked}
                         onCheckedChange={() =>
-                          toggleValue(filters.collections, slug, FILTER_PARAMS.collections)
+                          toggleValue("collections", slug)
                         }
                       />
                       <Label
@@ -311,12 +413,12 @@ export function FilterPanel({
                   const id = `${idPrefix}-brand-${brand.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
                   const checked = filters.brands.includes(brand);
                   return (
-                    <li key={brand} className="-mx-1 flex items-center gap-2.5 rounded-sm px-1 py-0.5 transition-colors duration-200 hover:bg-parchment/70">
+                    <li key={brand} className="-mx-1 flex items-center gap-2.5 rounded-sm px-1 py-2 transition-colors duration-200 hover:bg-parchment/70">
                       <Checkbox
                         id={id}
                         checked={checked}
                         onCheckedChange={() =>
-                          toggleValue(filters.brands, brand, FILTER_PARAMS.brands)
+                          toggleValue("brands", brand)
                         }
                       />
                       <Label
@@ -347,6 +449,7 @@ export function FilterPanel({
                 step={10}
                 value={rangeDraft}
                 onValueChange={handleSliderChange}
+                onValueCommitted={handleSliderCommit}
               />
               <div className="mt-4 flex items-end gap-2">
                 <div className="flex-1">
@@ -356,7 +459,7 @@ export function FilterPanel({
                   >
                     Min
                   </Label>
-                  <div className="mt-1.5 flex items-center border border-ink/15 bg-cream px-2.5 transition-colors focus-within:border-bronze">
+                  <div className="mt-1.5 flex h-11 items-center border border-ink/15 bg-cream px-2.5 transition-colors focus-within:border-bronze">
                     <span className="text-sm text-clay" aria-hidden="true">
                       $
                     </span>
@@ -376,11 +479,11 @@ export function FilterPanel({
                           handleBoundCommit("min");
                         }
                       }}
-                      className="w-full min-w-0 bg-transparent py-2 pl-1 text-sm text-ink outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                      className="h-full w-full min-w-0 bg-transparent pl-1 text-sm text-ink outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                     />
                   </div>
                 </div>
-                <span className="pb-2.5 text-clay" aria-hidden="true">
+                <span className="pb-3 text-clay" aria-hidden="true">
                   –
                 </span>
                 <div className="flex-1">
@@ -390,7 +493,7 @@ export function FilterPanel({
                   >
                     Max
                   </Label>
-                  <div className="mt-1.5 flex items-center border border-ink/15 bg-cream px-2.5 transition-colors focus-within:border-bronze">
+                  <div className="mt-1.5 flex h-11 items-center border border-ink/15 bg-cream px-2.5 transition-colors focus-within:border-bronze">
                     <span className="text-sm text-clay" aria-hidden="true">
                       $
                     </span>
@@ -410,7 +513,7 @@ export function FilterPanel({
                           handleBoundCommit("max");
                         }
                       }}
-                      className="w-full min-w-0 bg-transparent py-2 pl-1 text-sm text-ink outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                      className="h-full w-full min-w-0 bg-transparent pl-1 text-sm text-ink outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                     />
                   </div>
                 </div>
@@ -439,9 +542,9 @@ export function FilterPanel({
                       aria-pressed={active}
                       aria-label={`Filter by colour ${colour.name}`}
                       onClick={() =>
-                        toggleValue(filters.colors, colour.name, FILTER_PARAMS.colors)
+                        toggleValue("colors", colour.name)
                       }
-                      className={`inline-flex items-center gap-2 border px-3 py-1.5 text-xs font-medium transition-all duration-200 hover:-translate-y-px active:translate-y-0 active:scale-95 ${
+                      className={`inline-flex min-h-10 items-center gap-2 border px-3 py-2 text-xs font-medium transition-all duration-200 hover:-translate-y-px active:translate-y-0 active:scale-95 ${
                         active
                           ? "border-ink bg-ink text-ivory"
                           : "border-ink/15 bg-cream text-ink hover:border-ink/40"
@@ -477,9 +580,9 @@ export function FilterPanel({
                       aria-pressed={active}
                       aria-label={`Filter by size ${size}`}
                       onClick={() =>
-                        toggleValue(filters.sizes, size, FILTER_PARAMS.sizes)
+                        toggleValue("sizes", size)
                       }
-                      className={`min-w-10 border px-2.5 py-1.5 text-xs font-semibold transition-all duration-200 hover:-translate-y-px active:translate-y-0 active:scale-95 ${
+                      className={`inline-flex min-h-10 min-w-10 items-center justify-center border px-2.5 py-2 text-xs font-semibold transition-all duration-200 hover:-translate-y-px active:translate-y-0 active:scale-95 ${
                         active
                           ? "border-ink bg-ink text-ivory"
                           : "border-ink/15 bg-cream text-ink hover:border-ink/40"
@@ -508,7 +611,7 @@ export function FilterPanel({
                     type="button"
                     aria-pressed={active}
                     onClick={() => setRating(option.value)}
-                    className={`inline-flex items-center gap-1.5 border px-3 py-1.5 text-xs font-semibold transition-all duration-200 hover:-translate-y-px active:translate-y-0 active:scale-95 ${
+                    className={`inline-flex min-h-10 items-center gap-1.5 border px-3 py-2 text-xs font-semibold transition-all duration-200 hover:-translate-y-px active:translate-y-0 active:scale-95 ${
                       active
                         ? "border-ink bg-ink text-ivory"
                         : "border-ink/15 bg-cream text-ink hover:border-ink/40"
@@ -542,7 +645,7 @@ export function FilterPanel({
                   id={`${idPrefix}-in-stock`}
                   checked={filters.inStockOnly}
                   onCheckedChange={(checked) =>
-                    setFlag(FILTER_PARAMS.inStockOnly, checked)
+                    setFlag("inStockOnly", checked)
                   }
                 />
               </div>
@@ -554,7 +657,7 @@ export function FilterPanel({
                   id={`${idPrefix}-on-sale`}
                   checked={filters.onSaleOnly}
                   onCheckedChange={(checked) =>
-                    setFlag(FILTER_PARAMS.onSale, checked)
+                    setFlag("onSaleOnly", checked)
                   }
                 />
               </div>

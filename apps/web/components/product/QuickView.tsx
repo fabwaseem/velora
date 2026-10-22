@@ -46,7 +46,7 @@ function QuickViewBody({ slug, onClose }: { slug: string; onClose: () => void })
 
   if (failed) {
     return (
-      <div className="px-8 py-16 text-center">
+      <div className="min-h-0 flex-1 overflow-y-auto px-8 py-16 text-center">
         <p className="font-display text-2xl text-ink">This piece is no longer available</p>
         <p className="mx-auto mt-2 max-w-sm text-sm text-clay">
           It may have sold out or been retired from the catalogue. Browse the
@@ -65,7 +65,10 @@ function QuickViewBody({ slug, onClose }: { slug: string; onClose: () => void })
 
   if (!product) {
     return (
-      <div className="grid sm:grid-cols-2" aria-label="Loading quick view">
+      <div
+        className="grid min-h-0 w-full flex-1 overflow-y-auto sm:grid-cols-2"
+        aria-label="Loading quick view"
+      >
         <Skeleton className="aspect-[3/4] w-full rounded-none bg-linen" />
         <div className="space-y-4 p-6 sm:p-8">
           <Skeleton className="h-3 w-1/3 rounded-none bg-linen" />
@@ -96,10 +99,11 @@ function QuickViewBody({ slug, onClose }: { slug: string; onClose: () => void })
   };
 
   return (
-    <div className="grid sm:grid-cols-2">
-      {/* Gallery */}
-      <div className="bg-linen">
-        <div className="relative aspect-[3/4] w-full overflow-hidden">
+    <div className="flex min-h-0 flex-1 flex-col sm:grid sm:grid-cols-2 sm:overflow-y-auto">
+      {/* Gallery — on phones the image is capped so the details (and the
+          sticky buy footer) are reachable without a long scroll. */}
+      <div className="shrink-0 bg-linen sm:shrink">
+        <div className="relative w-full overflow-hidden max-sm:h-[38dvh] sm:aspect-[3/4]">
           {activeImage ? (
             <Image
               key={activeImage.src}
@@ -141,8 +145,9 @@ function QuickViewBody({ slug, onClose }: { slug: string; onClose: () => void })
         ) : null}
       </div>
 
-      {/* Details */}
-      <div className="flex flex-col p-6 sm:p-8">
+      {/* Details — scrolls internally on phones; on sm+ the whole panel
+          scrolls as one, as before. */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-6 sm:overflow-visible sm:p-8">
         <p className="kicker text-clay">{product.brandLine}</p>
         <h2 className="mt-2 font-display text-3xl leading-tight font-medium text-ink">
           {product.name}
@@ -177,14 +182,19 @@ function QuickViewBody({ slug, onClose }: { slug: string; onClose: () => void })
                     aria-label={`Select colour ${colour.name}`}
                     title={colour.name}
                     onClick={() => setSelectedColor(colour.name)}
-                    className={cn(
-                      "size-9 rounded-full border transition",
-                      selected
-                        ? "ring-2 ring-bronze ring-offset-2 ring-offset-ivory"
-                        : "border-ink/20 hover:border-ink/50",
-                    )}
-                    style={{ backgroundColor: colour.hex }}
-                  />
+                    className="group flex size-11 items-center justify-center rounded-full"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "size-9 rounded-full border transition",
+                        selected
+                          ? "ring-2 ring-bronze ring-offset-2 ring-offset-ivory"
+                          : "border-ink/20 group-hover:border-ink/50",
+                      )}
+                      style={{ backgroundColor: colour.hex }}
+                    />
+                  </button>
                 );
               })}
             </div>
@@ -205,7 +215,7 @@ function QuickViewBody({ slug, onClose }: { slug: string; onClose: () => void })
                     aria-label={`Select size ${option}`}
                     onClick={() => setSelectedSize(option)}
                     className={cn(
-                      "min-w-11 border px-3 py-2 text-sm font-semibold transition-colors",
+                      "inline-flex h-11 min-w-11 items-center justify-center border px-3 text-sm font-semibold transition-colors",
                       selected
                         ? "border-ink bg-ink text-ivory"
                         : "border-ink/20 bg-cream text-ink hover:border-ink",
@@ -234,14 +244,16 @@ function QuickViewBody({ slug, onClose }: { slug: string; onClose: () => void })
           )}
         </p>
 
-        <div className="mt-5 flex items-stretch gap-3">
+        {/* In-body buy row — sm+ only; on phones the sticky footer
+            below carries price + Add to Bag. */}
+        <div className="mt-5 flex items-stretch gap-3 max-sm:hidden">
           <div className="flex items-center border border-ink/20 bg-cream">
             <button
               type="button"
               aria-label="Decrease quantity"
               onClick={() => setQty((value) => Math.max(1, value - 1))}
               disabled={qty <= 1}
-              className="flex h-full w-10 items-center justify-center text-ink transition hover:bg-linen disabled:opacity-40"
+              className="flex h-full w-11 items-center justify-center text-ink transition hover:bg-linen disabled:opacity-40"
             >
               <Minus className="size-4" aria-hidden="true" />
             </button>
@@ -257,7 +269,7 @@ function QuickViewBody({ slug, onClose }: { slug: string; onClose: () => void })
               aria-label="Increase quantity"
               onClick={() => setQty((value) => Math.min(9, value + 1))}
               disabled={qty >= 9}
-              className="flex h-full w-10 items-center justify-center text-ink transition hover:bg-linen disabled:opacity-40"
+              className="flex h-full w-11 items-center justify-center text-ink transition hover:bg-linen disabled:opacity-40"
             >
               <Plus className="size-4" aria-hidden="true" />
             </button>
@@ -281,6 +293,28 @@ function QuickViewBody({ slug, onClose }: { slug: string; onClose: () => void })
           View full details
           <ArrowRight size={14} />
         </Link>
+      </div>
+
+      {/* Mobile buy footer — always in reach while the details scroll.
+          It fires the same handleAddToBag as the in-body button; since
+          the quantity stepper lives in that (sm+) row, phones add the
+          chosen size/colour at quantity 1 — the same contract as the
+          product card's quick add. Hidden on sm+. */}
+      <div className="flex shrink-0 items-center gap-3 border-t border-ink/10 bg-ivory px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:hidden">
+        <Price
+          price={product.price}
+          compareAtPrice={product.compareAtPrice}
+          size="sm"
+        />
+        <button
+          type="button"
+          onClick={handleAddToBag}
+          disabled={!product.inStock}
+          className="flex h-11 flex-1 items-center justify-center gap-2 bg-ink px-4 text-sm font-semibold text-ivory transition-all hover:bg-bronze-deep active:scale-[0.98] disabled:opacity-50"
+        >
+          <ShoppingBag className="size-4" aria-hidden="true" />
+          {product.inStock ? "Add to Bag" : "Sold Out"}
+        </button>
       </div>
     </div>
   );
@@ -323,16 +357,18 @@ export function QuickView() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.98 }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="relative max-h-[90dvh] w-full max-w-4xl overflow-y-auto bg-ivory shadow-xl"
+            className="relative flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden bg-ivory shadow-xl"
           >
             <button
               type="button"
               onClick={close}
               aria-label="Close quick view"
               autoFocus
-              className="absolute top-3 right-3 z-10 flex size-9 items-center justify-center rounded-full bg-cream/90 text-ink shadow-sm backdrop-blur transition-colors hover:bg-cream hover:text-bronze-deep"
+              className="absolute top-2 right-2 z-10 flex size-11 items-center justify-center"
             >
-              <X size={18} strokeWidth={1.8} />
+              <span className="flex size-9 items-center justify-center rounded-full bg-cream/90 text-ink shadow-sm backdrop-blur transition-colors hover:bg-cream hover:text-bronze-deep">
+                <X size={18} strokeWidth={1.8} />
+              </span>
             </button>
             <QuickViewBody key={quickViewSlug} slug={quickViewSlug} onClose={close} />
           </motion.div>

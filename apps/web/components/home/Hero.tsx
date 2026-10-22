@@ -135,7 +135,7 @@ export function Hero({ slides }: { slides: HeroSlide[] }) {
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      <div className="relative h-[86svh] max-h-[900px] min-h-[540px] w-full">
+      <div className="relative h-[86svh] max-h-[900px] min-h-[480px] w-full [@media(max-height:480px)]:min-h-[320px]">
         {/* Slides */}
         <AnimatePresence initial={false} custom={direction}>
           <motion.div

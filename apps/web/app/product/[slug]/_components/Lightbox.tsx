@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef, type TouchEvent } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
@@ -37,6 +37,22 @@ export function Lightbox({
     },
     [index, images.length, onIndexChange],
   );
+
+  // Touch swipe: horizontal travel past the threshold steps the gallery.
+  const touchStartX = useRef<number | null>(null);
+  const onTouchStart = (event: TouchEvent) => {
+    touchStartX.current = event.touches[0]?.clientX ?? null;
+  };
+  const onTouchEnd = (event: TouchEvent) => {
+    const startX = touchStartX.current;
+    touchStartX.current = null;
+    if (startX === null) return;
+    const endX = event.changedTouches[0]?.clientX;
+    if (endX === undefined) return;
+    const deltaX = endX - startX;
+    if (Math.abs(deltaX) < 48) return;
+    step(deltaX < 0 ? 1 : -1);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -87,7 +103,11 @@ export function Lightbox({
             </button>
           </div>
 
-          <div className="relative flex min-h-0 flex-1 items-center justify-center px-14 sm:px-20">
+          <div
+            className="relative flex min-h-0 flex-1 items-center justify-center px-3 sm:px-20"
+            onTouchStart={onTouchStart}
+            onTouchEnd={onTouchEnd}
+          >
             {images.length > 1 ? (
               <button
                 type="button"
