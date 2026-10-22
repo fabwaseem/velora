@@ -48,7 +48,9 @@ export const DEFAULT_SETTINGS: Omit<StoreSettingsDto, 'updatedAt'> = {
       title: 'Support',
       links: [
         { label: 'Track order', href: '/track-order' },
-        { label: 'Shipping & returns', href: '/faq' },
+        { label: 'Shipping & returns', href: '/shipping-returns' },
+        { label: 'Privacy', href: '/privacy' },
+        { label: 'Terms', href: '/terms' },
         { label: 'Size guide', href: '/faq' },
         { label: 'Contact', href: '/support' },
       ],

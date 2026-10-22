@@ -86,6 +86,35 @@ export async function fetchHomeSections(): Promise<HomeSectionData[]> {
   return Array.isArray(data) ? data : [];
 }
 
+export interface PublicShippingMethod {
+  id: string;
+  code: string;
+  name: string;
+  priceCents: number;
+  etaText: string;
+  zone?: string;
+}
+
+/**
+ * Shipping methods for server-rendered pages (cached like the other
+ * public storefront reads). Falls back to the same built-in methods the
+ * checkout uses in mock mode when the API is unreachable, so policy
+ * pages always show the methods the store actually offers.
+ */
+export async function fetchPublicShippingMethods(): Promise<
+  PublicShippingMethod[]
+> {
+  const data = await getJson<PublicShippingMethod[]>(
+    "/checkout/shipping-methods",
+    60,
+  );
+  if (data && data.length > 0) return data;
+  return [
+    { id: "mock-standard", code: "standard", name: "Standard", priceCents: 1200, etaText: "5–7 working days" },
+    { id: "mock-express", code: "express", name: "Express", priceCents: 2400, etaText: "2–3 working days" },
+  ];
+}
+
 export async function fetchPaymentMethods(): Promise<PaymentMethodOption[]> {
   const data = await getJson<{ methods: PaymentMethodOption[] }>(
     "/checkout/payment-methods",

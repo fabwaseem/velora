@@ -179,6 +179,24 @@ export function TrackOrderClient() {
             </div>
           </dl>
 
+          <p className="mt-6 border-t border-ink/10 pt-5 text-sm text-clay">
+            Questions about this order?{" "}
+            <Link
+              href="/support"
+              className="font-semibold text-bronze-deep underline-offset-4 hover:underline"
+            >
+              Talk to our support team
+            </Link>{" "}
+            — and for delivery problems, our{" "}
+            <Link
+              href="/shipping-returns"
+              className="font-semibold text-bronze-deep underline-offset-4 hover:underline"
+            >
+              shipping & returns
+            </Link>{" "}
+            page explains every option.
+          </p>
+
           <div className="mt-6 border-t border-ink/10 pt-5">
             <p className="text-[11px] font-semibold tracking-[0.16em] text-clay uppercase">
               In this order
