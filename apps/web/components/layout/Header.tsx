@@ -270,7 +270,7 @@ export function Header({
     >
       {/* Announcement marquee */}
       {showAnnouncements ? (
-      <div className="overflow-hidden bg-ink py-2 text-ivory">
+      <div className="overflow-hidden bg-ink py-1.5 text-ivory sm:py-2">
         <div className="flex w-max animate-marquee hover:[animation-play-state:paused]">
           {[0, 1].map((copy) => (
             <div key={copy} className="flex items-center" aria-hidden={copy === 1}>
@@ -301,7 +301,7 @@ export function Header({
             : "border-b border-transparent bg-ivory/0",
         )}
       >
-        <div className="mx-auto flex max-w-[1440px] items-center gap-4 px-4 py-[18px] sm:px-6 lg:px-10">
+        <div className="mx-auto flex max-w-[1440px] items-center gap-2 px-3 py-3 sm:gap-4 sm:px-6 lg:px-10 lg:py-[18px]">
           {/* Left: mobile trigger + desktop nav */}
           <div className="flex flex-1 items-center gap-6">
             <button
@@ -408,7 +408,7 @@ export function Header({
           <Link
             href="/"
             aria-label={`${storeName} home`}
-            className="translate-x-[0.19em] font-display text-[27px] leading-none font-semibold tracking-[0.38em] text-ink"
+            className="translate-x-[0.15em] font-display text-[22px] leading-none font-semibold tracking-[0.3em] text-ink sm:translate-x-[0.19em] sm:text-[27px] sm:tracking-[0.38em]"
           >
             {logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -419,26 +419,26 @@ export function Header({
           </Link>
 
           {/* Right icons */}
-          <div className="flex flex-1 items-center justify-end gap-1 sm:gap-2">
+          <div className="flex flex-1 items-center justify-end gap-0.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label="Search"
-              className="rounded-full p-2.5 text-ink transition-colors duration-300 hover:bg-parchment hover:text-bronze-deep"
+              className="rounded-full p-2 text-ink sm:p-2.5 transition-colors duration-300 hover:bg-parchment hover:text-bronze-deep"
             >
               <Search size={21} strokeWidth={1.8} />
             </button>
             <Link
               href={user ? "/account" : "/login"}
               aria-label={user ? "Your account" : "Log in"}
-              className="hidden rounded-full p-2.5 text-ink transition-colors duration-300 hover:bg-parchment hover:text-bronze-deep sm:block"
+              className="hidden rounded-full p-2 text-ink sm:p-2.5 transition-colors duration-300 hover:bg-parchment hover:text-bronze-deep sm:block"
             >
               <User size={21} strokeWidth={1.8} />
             </Link>
             <Link
               href="/wishlist"
               aria-label={`Wishlist, ${wishlistCount} items`}
-              className="relative rounded-full p-2.5 text-ink transition-colors duration-300 hover:bg-parchment hover:text-bronze-deep"
+              className="relative rounded-full p-2 text-ink sm:p-2.5 transition-colors duration-300 hover:bg-parchment hover:text-bronze-deep"
             >
               <Heart size={21} strokeWidth={1.8} />
               <CountBadge count={wishlistCount} />
@@ -447,7 +447,7 @@ export function Header({
               type="button"
               onClick={() => setCartOpen(true)}
               aria-label={`Open bag, ${bagCount} items`}
-              className="relative rounded-full p-2.5 text-ink transition-colors duration-300 hover:bg-parchment hover:text-bronze-deep"
+              className="relative rounded-full p-2 text-ink sm:p-2.5 transition-colors duration-300 hover:bg-parchment hover:text-bronze-deep"
             >
               <ShoppingBag size={21} strokeWidth={1.8} />
               <CountBadge count={bagCount} />

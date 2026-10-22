@@ -286,9 +286,9 @@ function SearchPanel() {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -32 }}
         transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-        className="relative max-h-[85dvh] w-full overflow-y-auto bg-ivory shadow-xl"
+        className="relative h-dvh w-full overflow-y-auto bg-ivory shadow-xl sm:h-auto sm:max-h-[85dvh]"
       >
-        <div className="mx-auto max-w-3xl px-4 pt-8 pb-10 sm:px-6">
+        <div className="mx-auto max-w-3xl px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-8 sm:pb-10">
           {/* Input row */}
           <div className="flex items-center gap-4 border-b-2 border-ink/70 pb-4">
             <Search size={26} strokeWidth={1.6} className="shrink-0 text-bronze" />
@@ -328,7 +328,7 @@ function SearchPanel() {
                     key={term}
                     type="button"
                     onClick={() => updateQuery(term)}
-                    className="border border-ink/15 px-4 py-2 text-sm text-ink transition-colors hover:border-bronze hover:text-bronze-deep"
+                    className="border border-ink/15 px-4 py-2.5 text-sm text-ink transition-colors hover:border-bronze hover:text-bronze-deep"
                   >
                     {term}
                   </button>
@@ -353,7 +353,7 @@ function SearchPanel() {
                         key={term}
                         type="button"
                         onClick={() => updateQuery(term)}
-                        className="border border-ink/15 bg-parchment px-4 py-2 text-sm text-ink transition-colors hover:border-bronze hover:text-bronze-deep"
+                        className="border border-ink/15 bg-parchment px-4 py-2.5 text-sm text-ink transition-colors hover:border-bronze hover:text-bronze-deep"
                       >
                         {term}
                       </button>

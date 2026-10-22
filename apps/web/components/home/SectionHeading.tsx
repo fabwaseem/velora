@@ -19,11 +19,9 @@ export function SectionHeading({
   return (
     <div className="mb-10 flex flex-wrap items-end justify-between gap-6 sm:mb-12">
       <div>
-        <p className="kicker text-clay">
+        <p className="kicker flex items-center gap-3 text-clay">
           <span className="text-bronze">{index}</span>
-          <span aria-hidden="true" className="mx-2 text-bronze">
-            —
-          </span>
+          <span aria-hidden="true" className="h-px w-6 shrink-0 bg-bronze/60" />
           {kicker}
         </p>
         <h2 className="mt-3 font-display text-4xl leading-[1.05] font-medium tracking-tight text-ink sm:text-5xl">
