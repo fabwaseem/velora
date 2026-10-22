@@ -503,7 +503,7 @@ export function MoveButtons({
     <div className="flex flex-col">
       <Button
         variant="ghost"
-        size="sm"
+        size="xs"
         className="h-6 px-1"
         disabled={index === 0}
         onClick={() => onMove(-1)}
@@ -513,7 +513,7 @@ export function MoveButtons({
       </Button>
       <Button
         variant="ghost"
-        size="sm"
+        size="xs"
         className="h-6 px-1"
         disabled={index === total - 1}
         onClick={() => onMove(1)}

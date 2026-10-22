@@ -252,3 +252,47 @@
         --mobile-offset-bottom: calc(4.5rem + env(safe-area-inset-bottom));
     }
 }
+
+/* Touch floors for the shared primitives below lg. These are min-height /
+   min-width ONLY: they raise undersized controls to a tappable size on
+   touch screens, and they can never shrink or override a call site's own
+   height (an h-11/h-12 control is already above the floor). This replaces
+   the Phase-4 approach of responsive heights inside the component
+   variants, whose lg: classes survived tailwind-merge next to call-site
+   heights and silently won at desktop widths. */
+@media (max-width: 1023.98px) {
+    [data-slot="button"][data-size="default"] {
+        min-height: 2.5rem;
+    }
+    [data-slot="button"][data-size="sm"] {
+        min-height: 2.25rem;
+    }
+    [data-slot="button"][data-size="lg"] {
+        min-height: 2.75rem;
+    }
+    [data-slot="button"][data-size="icon"] {
+        min-height: 2.5rem;
+        min-width: 2.5rem;
+    }
+    [data-slot="button"][data-size="icon-sm"] {
+        min-height: 2.25rem;
+        min-width: 2.25rem;
+    }
+    [data-slot="button"][data-size="icon-xs"] {
+        min-height: 2rem;
+        min-width: 2rem;
+    }
+    [data-slot="button"][data-size="icon-lg"] {
+        min-height: 2.75rem;
+        min-width: 2.75rem;
+    }
+    [data-slot="input"] {
+        min-height: 2.5rem;
+    }
+    [data-slot="select-trigger"][data-size="default"] {
+        min-height: 2.5rem;
+    }
+    [data-slot="select-trigger"][data-size="sm"] {
+        min-height: 2.25rem;
+    }
+}
