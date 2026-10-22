@@ -323,7 +323,7 @@ export default function AdminMarketingPage() {
               Codes are matched case-insensitively at checkout.
             </DialogDescription>
           </DialogHeader>
-          <div className="grid grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label className="text-[13px] font-semibold">Code</Label>
               <Input

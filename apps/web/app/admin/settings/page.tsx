@@ -161,6 +161,7 @@ export default function AdminSettingsPage() {
                 <Input
                   className={inputCls}
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   value={s.returnsWindowDays}
                   onChange={(e) =>
@@ -421,6 +422,7 @@ export default function AdminSettingsPage() {
                 <Input
                   className={inputCls}
                   type="number"
+                  inputMode="decimal"
                   min={0}
                   step="0.1"
                   value={s.taxRatePercent}
@@ -439,6 +441,7 @@ export default function AdminSettingsPage() {
                 <Input
                   className={inputCls}
                   type="number"
+                  inputMode="decimal"
                   min={0}
                   step="0.01"
                   value={s.freeShipThresholdCents / 100}

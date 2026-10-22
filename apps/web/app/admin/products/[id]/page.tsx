@@ -670,9 +670,9 @@ function ImagesManager({
                   type="button"
                   onClick={() => setRemoveId(img.id!)}
                   aria-label="Remove image"
-                  className="absolute top-2 right-2 rounded-full bg-ink/80 p-1.5 text-ivory opacity-0 transition-opacity group-hover:opacity-100"
+                  className="absolute top-2 right-2 rounded-full bg-ink/80 p-2.5 text-ivory opacity-100 transition-opacity lg:opacity-0 lg:group-hover:opacity-100"
                 >
-                  <X className="size-3.5" />
+                  <X className="size-4" />
                 </button>
               ) : null}
             </div>
@@ -812,6 +812,8 @@ function VariantsManager({
   };
 
   const cellInput = "h-9 w-full rounded-md bg-white px-2 text-[13px] dark:bg-zinc-900 border border-ink/10 dark:border-white/10";
+  const cardInput = "h-10 w-full rounded-md bg-white px-2.5 text-sm dark:bg-zinc-900 border border-ink/10 dark:border-white/10";
+  const cardLabel = "mb-1 block text-[11px] font-bold tracking-[0.12em] text-clay uppercase dark:text-zinc-500";
 
   return (
     <Panel>
@@ -819,7 +821,96 @@ function VariantsManager({
         title="Variants & stock"
         sub={`Price defaults to the product price (${(basePriceCents / 100).toFixed(2)}) when left blank.`}
       />
-      <div className="overflow-x-auto px-2 pb-2">
+      {/* Stacked variant cards below lg — same fields, state and save flow
+          as the table; the table takes over at lg+. */}
+      <div className="space-y-3 px-4 pb-4 lg:hidden">
+        {variants.map((v) => {
+          const edit = edits[v.id] ?? {};
+          const dirty = Object.keys(edit).length > 0;
+          const val = (key: keyof VariantDraft, fallback: string) =>
+            edit[key] !== undefined ? (edit[key] as string) : fallback;
+          const upd = (key: keyof VariantDraft, value: string) =>
+            setEdits((prev) => ({ ...prev, [v.id]: { ...prev[v.id], [key]: value } }));
+          return (
+            <div
+              key={v.id}
+              className="rounded-xl border border-ink/8 p-3.5 dark:border-white/8"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold">
+                    {v.size} · {v.colorName}
+                  </p>
+                  <p className="truncate font-mono text-xs text-clay dark:text-zinc-500">
+                    {v.sku}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setRemoveTarget(v)}
+                  aria-label={`Delete variant ${v.sku}`}
+                  className="-m-1 shrink-0 rounded-md p-2.5 text-clay transition-colors hover:bg-oxblood/10 hover:text-oxblood"
+                >
+                  <Trash2 className="size-4" />
+                </button>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <label className="block">
+                  <span className={cardLabel}>Size</span>
+                  <input className={cardInput} value={val("size", v.size)} onChange={(e) => upd("size", e.target.value)} />
+                </label>
+                <label className="block">
+                  <span className={cardLabel}>Colour</span>
+                  <input className={cardInput} value={val("colorName", v.colorName)} onChange={(e) => upd("colorName", e.target.value)} />
+                </label>
+                <label className="block">
+                  <span className={cardLabel}>Hex</span>
+                  <span className="flex items-center gap-1.5">
+                    <span
+                      className="size-6 shrink-0 rounded-full border border-ink/15"
+                      style={{ backgroundColor: val("colorHex", v.colorHex) }}
+                    />
+                    <input className={cardInput} value={val("colorHex", v.colorHex)} onChange={(e) => upd("colorHex", e.target.value)} />
+                  </span>
+                </label>
+                <label className="block">
+                  <span className={cardLabel}>SKU</span>
+                  <input className={cardInput} value={val("sku", v.sku)} onChange={(e) => upd("sku", e.target.value)} />
+                </label>
+                <label className="block">
+                  <span className={cardLabel}>Price $</span>
+                  <input
+                    className={cardInput}
+                    inputMode="decimal"
+                    placeholder={(basePriceCents / 100).toString()}
+                    value={val("price", (v.priceCents / 100).toString())}
+                    onChange={(e) => upd("price", e.target.value)}
+                  />
+                </label>
+                <label className="block">
+                  <span className={cardLabel}>Stock</span>
+                  <input
+                    className={cn(cardInput, v.stock <= 5 && "border-amber-500/60 font-bold text-amber-700 dark:text-amber-400")}
+                    inputMode="numeric"
+                    value={val("stock", String(v.stock))}
+                    onChange={(e) => upd("stock", e.target.value)}
+                  />
+                </label>
+              </div>
+              <Button
+                size="sm"
+                variant={dirty ? "default" : "ghost"}
+                className="mt-3 h-10 w-full rounded-lg"
+                disabled={!dirty}
+                onClick={() => saveVariant(v)}
+              >
+                Save variant
+              </Button>
+            </div>
+          );
+        })}
+      </div>
+      <div className="hidden overflow-x-auto px-2 pb-2 lg:block">
         <table className="w-full min-w-[760px] text-sm">
           <thead>
             <tr className="text-left text-[11px] font-bold tracking-[0.12em] text-clay uppercase dark:text-zinc-500">

@@ -250,6 +250,7 @@ export default function AdminPaymentsPage() {
               <Input
                 className={inputCls}
                 type="number"
+                inputMode="decimal"
                 min={0}
                 step="0.01"
                 value={cod.feeCents / 100}
@@ -268,6 +269,7 @@ export default function AdminPaymentsPage() {
               <Input
                 className={inputCls}
                 type="number"
+                inputMode="decimal"
                 min={0}
                 step="0.01"
                 value={dollars(cod.minOrderCents)}
@@ -283,6 +285,7 @@ export default function AdminPaymentsPage() {
               <Input
                 className={inputCls}
                 type="number"
+                inputMode="decimal"
                 min={0}
                 step="0.01"
                 value={dollars(cod.maxOrderCents)}

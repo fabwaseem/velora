@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { formatCents, type RevenuePoint } from "@/lib/services/admin";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +20,20 @@ function compactMoney(cents: number): string {
 export function RevenueChart({ series }: { series: RevenuePoint[] }) {
   const gradientId = useId();
   const [hover, setHover] = useState<number | null>(null);
+  // Rendered width of the chart wrapper — drives x-label thinning and the
+  // tooltip clamp so both stay legible at phone widths.
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [wrapW, setWrapW] = useState(W);
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width;
+      if (w) setWrapW(w);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const { points, maxCents } = useMemo(() => {
     const max = Math.max(1, ...series.map((p) => p.revenueCents));
@@ -47,28 +61,50 @@ export function RevenueChart({ series }: { series: RevenuePoint[] }) {
   const hovered = hover !== null ? points[hover] : null;
   const gridLines = [0.25, 0.5, 0.75, 1];
 
+  // One picker for mouse and touch: nearest point to a client X.
+  const pick = (clientX: number, el: SVGSVGElement) => {
+    const rect = el.getBoundingClientRect();
+    const x = ((clientX - rect.left) / rect.width) * W;
+    let best = 0;
+    let bestDist = Infinity;
+    points.forEach((p, i) => {
+      const d = Math.abs(p.x - x);
+      if (d < bestDist) {
+        bestDist = d;
+        best = i;
+      }
+    });
+    setHover(best);
+  };
+
+  // Keep x labels at least ~48px apart in rendered pixels: thin them out
+  // beyond the desktop stride whenever the chart renders narrow.
+  const unitSpacing =
+    points.length > 1 ? (points[1]!.x - points[0]!.x) * (wrapW / W) : 0;
+  const labelStep = Math.max(
+    1,
+    Math.ceil(points.length / 5),
+    unitSpacing > 0 ? Math.ceil(48 / unitSpacing) : 1,
+  );
+
   return (
-    <div className="relative">
+    <div className="relative" ref={wrapRef}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="w-full"
+        className="w-full touch-pan-y"
         role="img"
         aria-label="Revenue over time"
         onMouseLeave={() => setHover(null)}
-        onMouseMove={(e) => {
-          const rect = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
-          const x = ((e.clientX - rect.left) / rect.width) * W;
-          let best = 0;
-          let bestDist = Infinity;
-          points.forEach((p, i) => {
-            const d = Math.abs(p.x - x);
-            if (d < bestDist) {
-              bestDist = d;
-              best = i;
-            }
-          });
-          setHover(best);
+        onMouseMove={(e) => pick(e.clientX, e.currentTarget)}
+        onTouchStart={(e) => {
+          const t = e.touches[0];
+          if (t) pick(t.clientX, e.currentTarget);
         }}
+        onTouchMove={(e) => {
+          const t = e.touches[0];
+          if (t) pick(t.clientX, e.currentTarget);
+        }}
+        onTouchEnd={() => setHover(null)}
       >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
@@ -125,7 +161,7 @@ export function RevenueChart({ series }: { series: RevenuePoint[] }) {
         ) : null}
 
         {points
-          .filter((_, i) => i === 0 || i === points.length - 1 || i % Math.ceil(points.length / 5) === 0)
+          .filter((_, i) => i === 0 || i === points.length - 1 || i % labelStep === 0)
           .map((p) => (
             <text
               key={p.date}
@@ -146,7 +182,14 @@ export function RevenueChart({ series }: { series: RevenuePoint[] }) {
       {hovered ? (
         <div
           className="pointer-events-none absolute top-2 z-10 -translate-x-1/2 rounded-lg bg-ink px-3 py-2 text-center shadow-lg dark:bg-zinc-100"
-          style={{ left: `${(hovered.x / W) * 100}%` }}
+          style={{
+            // Clamp inside the wrapper so the tooltip never spills past
+            // either edge on phones (tooltip is ~120px wide).
+            left: Math.min(
+              Math.max((hovered.x / W) * wrapW, 64),
+              Math.max(64, wrapW - 64),
+            ),
+          }}
         >
           <p className="text-[11px] font-semibold text-ivory/70 dark:text-zinc-500">
             {new Date(`${hovered.date}T00:00:00Z`).toLocaleDateString("en-US", {

@@ -398,12 +398,12 @@ function AdminShellInner({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => setMobileNavOpen(true)}
               aria-label="Open admin navigation"
-              className="rounded-lg p-2 transition-colors hover:bg-ink/5 lg:hidden dark:hover:bg-white/8"
+              className="-ml-1 flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-ink/5 lg:hidden dark:hover:bg-white/8"
             >
               <Menu className="size-5" />
             </button>
-            <div>
-              <h1 className="font-display text-xl leading-none font-semibold sm:text-[22px]">
+            <div className="min-w-0">
+              <h1 className="truncate font-display text-xl leading-none font-semibold sm:text-[22px]">
                 {title}
               </h1>
               <p className="mt-1 hidden text-xs text-clay sm:block dark:text-zinc-500">
@@ -420,10 +420,10 @@ function AdminShellInner({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => setPaletteOpen(true)}
-                className="flex h-10 items-center gap-2.5 rounded-lg border border-ink/10 bg-white/70 pr-3 pl-3 text-sm text-clay transition-all hover:border-ink/25 hover:text-ink sm:w-64 sm:pr-2 dark:border-white/10 dark:bg-white/5 dark:text-zinc-400 dark:hover:border-white/25 dark:hover:text-zinc-100"
+                className="flex h-10 min-w-0 items-center gap-2.5 rounded-lg border border-ink/10 bg-white/70 pr-3 pl-3 text-sm text-clay transition-all hover:border-ink/25 hover:text-ink sm:w-64 sm:pr-2 dark:border-white/10 dark:bg-white/5 dark:text-zinc-400 dark:hover:border-white/25 dark:hover:text-zinc-100"
               >
                 <Search className="size-4 shrink-0" />
-                <span className="hidden flex-1 text-left sm:block">Search…</span>
+                <span className="flex-1 truncate text-left">Search…</span>
                 <kbd className="hidden rounded border border-ink/10 bg-parchment px-1.5 py-0.5 text-[10px] font-semibold sm:block dark:border-white/10 dark:bg-zinc-800">
                   ⌘K
                 </kbd>

@@ -65,7 +65,10 @@ function DialogContent({
             render={
               <Button
                 variant="ghost"
-                className="absolute top-2 right-2"
+                // after:-inset-1.5 expands the hit area by 6px per side
+                // (48px below lg, 40px at lg+) without moving the glyph
+                // or shifting the dialog layout.
+                className="absolute top-2 right-2 after:absolute after:-inset-1.5 after:content-['']"
                 size="icon-sm"
               />
             }
