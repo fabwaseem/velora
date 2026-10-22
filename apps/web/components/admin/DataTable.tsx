@@ -125,9 +125,142 @@ export function DataTable<T>({
     ? Math.min(pagination.total, pagination.page * pagination.limit)
     : rows.length;
 
+  // Mobile card view (below md): the first column becomes the card title,
+  // an "actions" column (when present) moves to a card footer, and every
+  // remaining column renders as a label → value row. The table at md+ is
+  // untouched.
+  const primaryCol = columns[0];
+  const actionsCol = columns.find((c) => c.key === "actions");
+  const detailCols = columns.filter((c) => c !== primaryCol && c !== actionsCol);
+  const sortableCols = columns.filter((c) => c.sortable && c.sortValue);
+  const labelOf = (col: Column<T>) =>
+    typeof col.header === "string" && col.header ? col.header : col.key;
+
+  const pickSort = (key: string) => {
+    if (!key) {
+      setSort(null);
+      return;
+    }
+    const col = sortableCols.find((c) => c.key === key);
+    if (col) toggleSort(col);
+  };
+
   return (
     <div>
-      <div className="overflow-x-auto">
+      {/* Mobile cards (< md) */}
+      <div className="px-4 py-4 md:hidden">
+        {sortableCols.length > 0 ? (
+          <div className="mb-3 flex items-center gap-2">
+            <span className="text-[11px] font-bold tracking-[0.12em] text-clay uppercase dark:text-zinc-500">
+              Sort
+            </span>
+            <select
+              aria-label="Sort rows"
+              value={sort?.key ?? ""}
+              onChange={(e) => pickSort(e.target.value)}
+              className="h-10 min-w-0 flex-1 rounded-lg border border-ink/10 bg-white px-2.5 text-sm text-ink dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-100"
+            >
+              <option value="">Default order</option>
+              {sortableCols.map((col) => (
+                <option key={col.key} value={col.key}>
+                  {labelOf(col)}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={!sort}
+              onClick={() =>
+                sort &&
+                setSort({ key: sort.key, dir: sort.dir === 1 ? -1 : 1 })
+              }
+              aria-label={
+                sort?.dir === -1 ? "Sort descending" : "Sort ascending"
+              }
+              className="flex h-10 shrink-0 items-center gap-1 rounded-lg border border-ink/10 px-3 text-[13px] font-medium transition-colors hover:border-ink/30 disabled:opacity-40 dark:border-white/10 dark:hover:border-white/30"
+            >
+              {sort?.dir === -1 ? (
+                <ArrowDown className="size-4" />
+              ) : (
+                <ArrowUp className="size-4" />
+              )}
+              {sort?.dir === -1 ? "Desc" : "Asc"}
+            </button>
+          </div>
+        ) : null}
+
+        <div className="space-y-3">
+          {sortedRows.map((row) => {
+            const key = rowKey(row);
+            const isSelected = selection?.selected.has(key) ?? false;
+            return (
+              <article
+                key={key}
+                onClick={onRowClick ? () => onRowClick(row) : undefined}
+                className={cn(
+                  "rounded-xl border p-4 transition-colors",
+                  isSelected
+                    ? "border-bronze/40 bg-bronze/6 dark:border-bronze/40 dark:bg-bronze/10"
+                    : "border-ink/8 bg-white dark:border-white/8 dark:bg-zinc-900/60",
+                  onRowClick && "cursor-pointer",
+                )}
+              >
+                <div className="flex items-start gap-3">
+                  {selection ? (
+                    <span
+                      className="pt-0.5"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Checkbox
+                        checked={isSelected}
+                        onCheckedChange={(v) => toggleOne(key, v === true)}
+                        aria-label={`Select row ${key}`}
+                      />
+                    </span>
+                  ) : null}
+                  {primaryCol ? (
+                    <div className="min-w-0 flex-1">{primaryCol.cell(row)}</div>
+                  ) : null}
+                </div>
+
+                {detailCols.length > 0 ? (
+                  <dl className="mt-3 space-y-1.5 border-t border-ink/5 pt-3 dark:border-white/5">
+                    {detailCols.map((col) => (
+                      <div
+                        key={col.key}
+                        className="flex items-baseline justify-between gap-4"
+                      >
+                        <dt className="shrink-0 text-[11px] font-bold tracking-[0.12em] text-clay uppercase dark:text-zinc-500">
+                          {labelOf(col)}
+                        </dt>
+                        <dd
+                          className={cn(
+                            "min-w-0 text-sm text-ink dark:text-zinc-200",
+                            col.align === "center" ? "text-center" : "text-right",
+                          )}
+                        >
+                          {col.cell(row)}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : null}
+
+                {actionsCol ? (
+                  <div
+                    className="mt-3 flex flex-wrap items-center justify-end gap-1 border-t border-ink/5 pt-3 dark:border-white/5 [&_a]:min-h-10 [&_a]:min-w-10 [&_button]:min-h-10 [&_button]:min-w-10"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {actionsCol.cell(row)}
+                  </div>
+                ) : null}
+              </article>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full min-w-[640px] border-collapse text-sm">
           <thead>
             <tr className="border-b border-ink/8 dark:border-white/8">
@@ -245,7 +378,7 @@ export function DataTable<T>({
               type="button"
               disabled={pagination.page <= 1}
               onClick={() => pagination.onPageChange(pagination.page - 1)}
-              className="flex h-8 items-center gap-1 rounded-lg border border-ink/10 px-2.5 text-[13px] font-medium transition-colors hover:border-ink/30 disabled:opacity-40 dark:border-white/10 dark:hover:border-white/30"
+              className="flex h-10 items-center gap-1 rounded-lg border border-ink/10 px-2.5 text-[13px] font-medium transition-colors hover:border-ink/30 disabled:opacity-40 lg:h-8 dark:border-white/10 dark:hover:border-white/30"
             >
               <ChevronLeft className="size-4" /> Prev
             </button>
@@ -256,7 +389,7 @@ export function DataTable<T>({
               type="button"
               disabled={pagination.page >= pagination.totalPages}
               onClick={() => pagination.onPageChange(pagination.page + 1)}
-              className="flex h-8 items-center gap-1 rounded-lg border border-ink/10 px-2.5 text-[13px] font-medium transition-colors hover:border-ink/30 disabled:opacity-40 dark:border-white/10 dark:hover:border-white/30"
+              className="flex h-10 items-center gap-1 rounded-lg border border-ink/10 px-2.5 text-[13px] font-medium transition-colors hover:border-ink/30 disabled:opacity-40 lg:h-8 dark:border-white/10 dark:hover:border-white/30"
             >
               Next <ChevronRight className="size-4" />
             </button>

@@ -247,7 +247,53 @@ export default function AdminInventoryPage() {
               <Loader2 className="size-4 animate-spin" /> Loading variants…
             </p>
           ) : detail ? (
-            <div className="mt-4 overflow-x-auto">
+            <>
+            {/* Stacked variant rows on small screens */}
+            <div className="mt-4 space-y-2.5 md:hidden">
+              {detail.variants.map((v) => (
+                <div
+                  key={v.id}
+                  className="rounded-xl border border-ink/8 p-3.5 dark:border-white/8"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="min-w-0 font-medium">
+                      {v.size} · {v.colorName}
+                    </p>
+                    <span
+                      className={cn(
+                        "inline-flex min-w-9 shrink-0 items-center justify-center rounded-md px-2 py-1 text-[13px] font-bold",
+                        v.stock === 0
+                          ? "bg-oxblood/12 text-oxblood dark:text-red-300"
+                          : v.stock <= 5
+                            ? "bg-amber-600/12 text-amber-800 dark:text-amber-300"
+                            : "bg-emerald-700/10 text-emerald-800 dark:text-emerald-300",
+                      )}
+                    >
+                      {v.stock}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 font-mono text-xs text-clay dark:text-zinc-500">
+                    {v.sku}
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="mt-3 h-10 w-full rounded-lg"
+                    onClick={() =>
+                      openAdjust({
+                        variantId: v.id,
+                        label: `${detail.name} — ${v.size} · ${v.colorName}`,
+                        sku: v.sku,
+                        stock: v.stock,
+                      })
+                    }
+                  >
+                    <ArrowDownUp className="size-3.5" /> Adjust stock
+                  </Button>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 hidden overflow-x-auto md:block">
               <table className="w-full min-w-[560px] text-sm">
                 <thead>
                   <tr className="border-b border-ink/8 text-left text-[11px] font-bold tracking-[0.12em] text-clay uppercase dark:border-white/8 dark:text-zinc-500">
@@ -300,6 +346,7 @@ export default function AdminInventoryPage() {
                 </tbody>
               </table>
             </div>
+            </>
           ) : null}
         </div>
       </Panel>

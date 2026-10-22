@@ -65,7 +65,9 @@ function SheetContent({
             render={
               <Button
                 variant="ghost"
-                className="absolute top-3 right-3"
+                // Same hit-area expansion as the dialog close: +6px per
+                // side via ::after, glyph and position untouched.
+                className="absolute top-3 right-3 after:absolute after:-inset-1.5 after:content-['']"
                 size="icon-sm"
               />
             }

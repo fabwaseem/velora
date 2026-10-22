@@ -41,7 +41,7 @@ export function ImageField({
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
       {value ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -54,7 +54,7 @@ export function ImageField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="h-10 rounded-lg bg-white dark:bg-zinc-900"
+        className="h-10 w-full rounded-lg bg-white sm:flex-1 dark:bg-zinc-900"
       />
       <input
         ref={fileRef}
@@ -70,7 +70,7 @@ export function ImageField({
       <Button
         type="button"
         variant="outline"
-        className="h-10 shrink-0 rounded-lg"
+        className="h-10 shrink-0 self-start rounded-lg sm:self-auto"
         disabled={uploading}
         onClick={() => fileRef.current?.click()}
       >
@@ -79,7 +79,7 @@ export function ImageField({
         ) : (
           <ImagePlus className="h-4 w-4" />
         )}
-        <span className="ml-1.5 hidden sm:inline">Upload</span>
+        <span className="ml-1.5">Upload</span>
       </Button>
     </div>
   );

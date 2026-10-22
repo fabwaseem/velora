@@ -158,7 +158,7 @@ export function CommandPalette({
                 <button
                   key={action.label}
                   onClick={() => go(action.href)}
-                  className="group flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-parchment dark:hover:bg-white/5"
+                  className="group flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-parchment dark:hover:bg-white/5"
                 >
                   <span className="flex size-8 items-center justify-center rounded-md bg-parchment text-ink dark:bg-white/8 dark:text-zinc-100">
                     <action.icon className="size-4" />
@@ -184,7 +184,7 @@ export function CommandPalette({
                     <button
                       key={p.id}
                       onClick={() => go(`/admin/products/${p.id}`)}
-                      className="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-parchment dark:hover:bg-white/5"
+                      className="flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left hover:bg-parchment dark:hover:bg-white/5"
                     >
                       <Package className="size-4 text-clay" />
                       <span className="text-sm text-ink dark:text-zinc-100">{p.name}</span>
@@ -202,7 +202,7 @@ export function CommandPalette({
                     <button
                       key={o.orderNumber}
                       onClick={() => go(`/admin/orders/${o.orderNumber}`)}
-                      className="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-parchment dark:hover:bg-white/5"
+                      className="flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left hover:bg-parchment dark:hover:bg-white/5"
                     >
                       <ShoppingBag className="size-4 text-clay" />
                       <span className="text-sm font-medium text-ink dark:text-zinc-100">
@@ -227,7 +227,7 @@ export function CommandPalette({
                     <button
                       key={c.id}
                       onClick={() => go(`/admin/customers/${c.id}`)}
-                      className="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-parchment dark:hover:bg-white/5"
+                      className="flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left hover:bg-parchment dark:hover:bg-white/5"
                     >
                       <User className="size-4 text-clay" />
                       <span className="text-sm text-ink dark:text-zinc-100">{c.name}</span>

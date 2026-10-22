@@ -346,7 +346,7 @@ function MediaTab() {
               }}
             />
             <Button
-              className="h-9 rounded-lg bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900"
+              className="h-10 rounded-lg bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900"
               disabled={uploading}
               onClick={() => fileRef.current?.click()}
             >
@@ -376,7 +376,7 @@ function MediaTab() {
               <img
                 src={m.url}
                 alt={m.name}
-                className="h-32 w-full object-cover"
+                className="h-36 w-full object-cover sm:h-32"
               />
               <div className="grid gap-1 px-3 py-2.5">
                 <p className="truncate text-xs font-medium">{m.name}</p>
@@ -387,7 +387,7 @@ function MediaTab() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="h-7 rounded-md text-xs"
+                    className="h-10 rounded-md text-xs"
                     onClick={() => {
                       void navigator.clipboard.writeText(m.url);
                       toast.success("URL copied.");
@@ -398,7 +398,7 @@ function MediaTab() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-7 rounded-md text-xs text-red-600"
+                    className="h-10 rounded-md px-3 text-xs text-red-600"
                     onClick={() => setDeleting(m)}
                   >
                     <Trash2 className="h-3.5 w-3.5" />

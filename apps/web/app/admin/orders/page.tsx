@@ -139,7 +139,7 @@ export default function AdminOrdersPage() {
                 setPage(1);
               }}
               className={cn(
-                "flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-semibold whitespace-nowrap transition-all",
+                "flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-2.5 text-[12.5px] font-semibold whitespace-nowrap transition-all",
                 active
                   ? "border-ink bg-ink text-ivory dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900"
                   : "border-ink/12 bg-white text-ink hover:border-ink/35 dark:border-white/12 dark:bg-zinc-900 dark:text-zinc-300",
@@ -160,7 +160,7 @@ export default function AdminOrdersPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5">
-        <div className="relative min-w-56 flex-1 sm:max-w-xs">
+        <div className="relative min-w-0 flex-1 basis-52 sm:max-w-xs">
           <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-clay" />
           <Input
             value={search}
@@ -169,7 +169,7 @@ export default function AdminOrdersPage() {
             className="h-10 rounded-lg bg-white pl-9 dark:bg-zinc-900"
           />
         </div>
-        <div className="flex items-center gap-2 text-sm text-clay dark:text-zinc-500">
+        <div className="flex flex-wrap items-center gap-2 text-sm text-clay sm:flex-nowrap dark:text-zinc-500">
           <Input
             type="date"
             value={from}
@@ -177,7 +177,7 @@ export default function AdminOrdersPage() {
               setFrom(e.target.value);
               setPage(1);
             }}
-            className="h-10 w-40 rounded-lg bg-white dark:bg-zinc-900"
+            className="h-10 w-40 min-w-[140px] flex-1 rounded-lg bg-white sm:flex-none dark:bg-zinc-900"
             aria-label="From date"
           />
           <span>→</span>
@@ -188,7 +188,7 @@ export default function AdminOrdersPage() {
               setTo(e.target.value);
               setPage(1);
             }}
-            className="h-10 w-40 rounded-lg bg-white dark:bg-zinc-900"
+            className="h-10 w-40 min-w-[140px] flex-1 rounded-lg bg-white sm:flex-none dark:bg-zinc-900"
             aria-label="To date"
           />
           {(from || to) && (

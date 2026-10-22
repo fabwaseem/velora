@@ -383,8 +383,8 @@ export default function AdminProductsPage() {
             }}
             className={
               statusFilter === f.value
-                ? "rounded-full border border-ink bg-ink px-3.5 py-1.5 text-[12.5px] font-semibold text-ivory transition-all dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900"
-                : "rounded-full border border-ink/12 bg-white px-3.5 py-1.5 text-[12.5px] font-semibold text-ink transition-all hover:border-ink/35 dark:border-white/12 dark:bg-zinc-900 dark:text-zinc-300"
+                ? "rounded-full border border-ink bg-ink px-3.5 py-2.5 text-[12.5px] font-semibold text-ivory transition-all dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900"
+                : "rounded-full border border-ink/12 bg-white px-3.5 py-2.5 text-[12.5px] font-semibold text-ink transition-all hover:border-ink/35 dark:border-white/12 dark:bg-zinc-900 dark:text-zinc-300"
             }
           >
             {f.label}
@@ -393,7 +393,7 @@ export default function AdminProductsPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5">
-        <div className="relative min-w-56 flex-1 sm:max-w-xs">
+        <div className="relative min-w-0 flex-1 basis-52 sm:max-w-xs">
           <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-clay" />
           <Input
             value={search}
@@ -454,28 +454,29 @@ export default function AdminProductsPage() {
           <button
             onClick={() => runBulk("activate")}
             disabled={bulkBusy}
-            className="rounded-md px-2 py-1 text-[13px] font-medium transition-colors hover:bg-white/10 dark:hover:bg-zinc-900/10"
+            className="rounded-md px-3 py-2 text-[13px] font-medium transition-colors hover:bg-white/10 dark:hover:bg-zinc-900/10"
           >
             Activate
           </button>
           <button
             onClick={() => runBulk("deactivate")}
             disabled={bulkBusy}
-            className="rounded-md px-2 py-1 text-[13px] font-medium transition-colors hover:bg-white/10 dark:hover:bg-zinc-900/10"
+            className="rounded-md px-3 py-2 text-[13px] font-medium transition-colors hover:bg-white/10 dark:hover:bg-zinc-900/10"
           >
             Deactivate
           </button>
+          <span className="mx-1 h-4 w-px bg-current opacity-25" />
           <button
             onClick={() => runBulk("delete")}
             disabled={bulkBusy}
-            className="rounded-md px-2 py-1 text-[13px] font-medium text-red-300 transition-colors hover:bg-white/10 dark:text-red-700 dark:hover:bg-zinc-900/10"
+            className="rounded-md px-3 py-2 text-[13px] font-medium text-red-300 transition-colors hover:bg-white/10 dark:text-red-700 dark:hover:bg-zinc-900/10"
           >
             Delete
           </button>
           {bulkBusy ? <Loader2 className="size-4 animate-spin" /> : null}
           <button
             onClick={() => setSelected(new Set())}
-            className="ml-auto text-[13px] opacity-70 transition-opacity hover:opacity-100"
+            className="ml-auto px-2 py-2 text-[13px] opacity-70 transition-opacity hover:opacity-100"
           >
             Clear
           </button>

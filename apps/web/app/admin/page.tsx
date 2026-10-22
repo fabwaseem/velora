@@ -130,7 +130,7 @@ export default function AdminOverviewPage() {
           {s.lowStockCount > 0 ? (
             <Link
               href="/admin/inventory"
-              className="flex flex-1 min-w-64 items-center gap-3 rounded-xl border border-amber-600/25 bg-amber-500/8 px-4 py-3 transition-colors hover:bg-amber-500/12"
+              className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-amber-600/25 bg-amber-500/8 px-4 py-3 transition-colors hover:bg-amber-500/12"
             >
               <AlertTriangle className="size-5 shrink-0 text-amber-700 dark:text-amber-400" />
               <p className="flex-1 text-sm text-ink dark:text-zinc-200">
@@ -143,7 +143,7 @@ export default function AdminOverviewPage() {
           {s.pendingReviewsCount > 0 ? (
             <Link
               href="/admin/reviews?status=PENDING"
-              className="flex flex-1 min-w-64 items-center gap-3 rounded-xl border border-sky-600/25 bg-sky-500/8 px-4 py-3 transition-colors hover:bg-sky-500/12"
+              className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-sky-600/25 bg-sky-500/8 px-4 py-3 transition-colors hover:bg-sky-500/12"
             >
               <Star className="size-5 shrink-0 text-sky-700 dark:text-sky-400" />
               <p className="flex-1 text-sm text-ink dark:text-zinc-200">
@@ -219,7 +219,46 @@ export default function AdminOverviewPage() {
               </Button>
             }
           />
-          <div className="overflow-x-auto">
+          {/* Stacked list on small screens (table takes over at md+) */}
+          <div className="md:hidden">
+            {recent.loading
+              ? Array.from({ length: 5 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="border-t border-ink/5 px-5 py-3.5 first:border-0 dark:border-white/5"
+                  >
+                    <Skeleton className="h-5 w-full dark:bg-white/6" />
+                  </div>
+                ))
+              : (recent.data?.items ?? []).map((order) => (
+                  <div
+                    key={order.id}
+                    className="flex items-center gap-3 border-t border-ink/5 px-5 py-3.5 first:border-0 dark:border-white/5"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        href={`/admin/orders/${order.orderNumber}`}
+                        className="font-semibold text-ink hover:text-bronze-deep dark:text-zinc-100"
+                      >
+                        {order.orderNumber}
+                      </Link>
+                      <p className="truncate text-xs text-clay dark:text-zinc-500">
+                        {order.email}
+                      </p>
+                      <p className="text-xs text-clay dark:text-zinc-500">
+                        {timeAgo(order.createdAt)}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-1.5">
+                      <span className="font-semibold whitespace-nowrap text-ink dark:text-zinc-100">
+                        {formatCents(order.totals.totalCents)}
+                      </span>
+                      <StatusBadge status={order.status} />
+                    </div>
+                  </div>
+                ))}
+          </div>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[520px] text-sm">
               <tbody>
                 {recent.loading
