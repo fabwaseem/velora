@@ -110,6 +110,7 @@ export function LoginClient() {
             <Input
               id="login-email"
               type="email"
+              inputMode="email"
               autoComplete="email"
               className="mt-2 h-11 rounded-none bg-cream"
               {...form.register("email")}

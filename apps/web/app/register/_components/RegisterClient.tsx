@@ -111,6 +111,7 @@ export function RegisterClient() {
             <Input
               id="reg-email"
               type="email"
+              inputMode="email"
               autoComplete="email"
               className="mt-2 h-11 rounded-none bg-cream"
               {...form.register("email")}

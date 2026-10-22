@@ -244,7 +244,8 @@ export default function AccountAddressesPage() {
                 <Input
                   id="addr-label"
                   placeholder="Home"
-                  className="mt-1.5 h-10 rounded-none"
+                  autoComplete="off"
+                  className="mt-1.5 h-11 rounded-none"
                   {...form.register("label")}
                 />
                 {errors.label && (
@@ -255,7 +256,8 @@ export default function AccountAddressesPage() {
                 <Label htmlFor="addr-name">Full name</Label>
                 <Input
                   id="addr-name"
-                  className="mt-1.5 h-10 rounded-none"
+                  autoComplete="name"
+                  className="mt-1.5 h-11 rounded-none"
                   {...form.register("fullName")}
                 />
                 {errors.fullName && (
@@ -266,7 +268,8 @@ export default function AccountAddressesPage() {
                 <Label htmlFor="addr-line1">Street address</Label>
                 <Input
                   id="addr-line1"
-                  className="mt-1.5 h-10 rounded-none"
+                  autoComplete="street-address"
+                  className="mt-1.5 h-11 rounded-none"
                   {...form.register("line1")}
                 />
                 {errors.line1 && (
@@ -277,7 +280,8 @@ export default function AccountAddressesPage() {
                 <Label htmlFor="addr-line2">Apartment, suite (optional)</Label>
                 <Input
                   id="addr-line2"
-                  className="mt-1.5 h-10 rounded-none"
+                  autoComplete="address-line2"
+                  className="mt-1.5 h-11 rounded-none"
                   {...form.register("line2")}
                 />
               </div>
@@ -285,7 +289,8 @@ export default function AccountAddressesPage() {
                 <Label htmlFor="addr-city">City</Label>
                 <Input
                   id="addr-city"
-                  className="mt-1.5 h-10 rounded-none"
+                  autoComplete="address-level2"
+                  className="mt-1.5 h-11 rounded-none"
                   {...form.register("city")}
                 />
                 {errors.city && (
@@ -296,7 +301,8 @@ export default function AccountAddressesPage() {
                 <Label htmlFor="addr-state">State / region</Label>
                 <Input
                   id="addr-state"
-                  className="mt-1.5 h-10 rounded-none"
+                  autoComplete="address-level1"
+                  className="mt-1.5 h-11 rounded-none"
                   {...form.register("state")}
                 />
                 {errors.state && (
@@ -307,7 +313,9 @@ export default function AccountAddressesPage() {
                 <Label htmlFor="addr-zip">ZIP / postcode</Label>
                 <Input
                   id="addr-zip"
-                  className="mt-1.5 h-10 rounded-none"
+                  inputMode="numeric"
+                  autoComplete="postal-code"
+                  className="mt-1.5 h-11 rounded-none"
                   {...form.register("zip")}
                 />
                 {errors.zip && (
@@ -318,7 +326,8 @@ export default function AccountAddressesPage() {
                 <Label htmlFor="addr-country">Country</Label>
                 <Input
                   id="addr-country"
-                  className="mt-1.5 h-10 rounded-none"
+                  autoComplete="country"
+                  className="mt-1.5 h-11 rounded-none"
                   {...form.register("country")}
                 />
                 {errors.country && (
@@ -330,7 +339,9 @@ export default function AccountAddressesPage() {
                 <Input
                   id="addr-phone"
                   type="tel"
-                  className="mt-1.5 h-10 rounded-none"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  className="mt-1.5 h-11 rounded-none"
                   {...form.register("phone")}
                 />
               </div>

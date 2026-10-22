@@ -64,6 +64,7 @@ export function Newsletter({
               <Input
                 id="newsletter-email"
                 type="email"
+                inputMode="email"
                 autoComplete="email"
                 placeholder="Your email address"
                 value={email}

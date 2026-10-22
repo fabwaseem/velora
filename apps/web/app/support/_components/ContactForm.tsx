@@ -98,6 +98,7 @@ export function ContactForm() {
           <Input
             id="sup-email"
             type="email"
+            inputMode="email"
             autoComplete="email"
             className="mt-2 h-11 rounded-none bg-ivory"
             {...form.register("email")}
