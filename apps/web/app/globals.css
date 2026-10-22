@@ -233,6 +233,21 @@
     .no-scrollbar::-webkit-scrollbar {
         display: none;
     }
+    /* Slim, quiet scrollbar for panels that scroll internally
+       (e.g. the shop filter sidebar) */
+    .scrollbar-thin {
+        scrollbar-width: thin;
+        scrollbar-color: rgb(169 124 80 / 0.35) transparent;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+        width: 5px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+        background: rgb(169 124 80 / 0.35);
+    }
+    .scrollbar-thin::-webkit-scrollbar-track {
+        background: transparent;
+    }
     /* Safe-area insets (require viewport-fit: cover, set in the root
        layout) — for fixed bars and sheets that meet the device edge */
     .pb-safe {
