@@ -132,7 +132,7 @@ export function StickyBar({ product }: StickyBarProps) {
                     setSelectedSize(event.target.value || null)
                   }
                   aria-label={`Choose a size for ${product.name}`}
-                  className="h-10 border border-ink/20 bg-cream px-1.5 text-xs font-semibold text-ink focus-visible:ring-2 focus-visible:ring-bronze focus-visible:outline-none sm:px-2 sm:text-sm"
+                  className="h-11 border border-ink/20 bg-cream px-1.5 text-xs font-semibold text-ink focus-visible:ring-2 focus-visible:ring-bronze focus-visible:outline-none sm:px-2 sm:text-sm"
                 >
                   <option value="">Select</option>
                   {sizes.map((size) => (

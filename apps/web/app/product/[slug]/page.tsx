@@ -142,6 +142,7 @@ export default async function ProductPage({ params }: { params: Params }) {
           <BuyPanel
             product={product}
             categoryName={category?.name}
+            previews={related.slice(0, 3)}
             paymentMethods={paymentMethods}
             storeSettings={
               settings
