@@ -15,6 +15,12 @@ import {
   fetchPaymentMethods,
   fetchStoreSettings,
 } from "@/lib/services/storefront";
+import { JsonLd } from "@/components/seo/JsonLd";
+import {
+  breadcrumbJsonLd,
+  productJsonLd,
+  siteBaseUrl,
+} from "@/lib/seo";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -47,6 +53,7 @@ export async function generateMetadata({
   return {
     title: product.name,
     description: product.description,
+    alternates: { canonical: `/product/${product.slug}` },
     openGraph: {
       title: `${product.name} · VELORA`,
       description: product.description,
@@ -84,8 +91,27 @@ export default async function ProductPage({ params }: { params: Params }) {
           { kind: "cod", label: "Cash on Delivery" },
         ];
 
+  const base = siteBaseUrl(settings);
+  const structuredData = [
+    productJsonLd(product, {
+      base,
+      currency: settings?.currency || "USD",
+      categoryName: category?.name,
+    }),
+    breadcrumbJsonLd(base, [
+      { name: "Home", path: "/" },
+      ...(category
+        ? [{ name: category.name, path: `/category/${category.slug}` }]
+        : []),
+      { name: product.name, path: `/product/${product.slug}` },
+    ]),
+  ];
+
   return (
     <div className="bg-ivory">
+      {structuredData.map((data, index) => (
+        <JsonLd key={index} data={data} />
+      ))}
       <div className="mx-auto w-full max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
         <Breadcrumb aria-label="Breadcrumb">
           <BreadcrumbList>

@@ -329,7 +329,7 @@ export function CartClient() {
 
           <Link
             href="/checkout"
-            className="mt-6 flex h-12 w-full items-center justify-center gap-2 bg-ink text-sm font-semibold tracking-wide text-ivory uppercase transition-colors hover:bg-ink-2"
+            className="mt-6 flex h-12 w-full items-center justify-center gap-2 bg-ink text-sm font-semibold tracking-wide text-ivory uppercase transition-all hover:bg-ink-2 active:scale-[0.99]"
           >
             Proceed to checkout <ArrowRight className="size-4" />
           </Link>

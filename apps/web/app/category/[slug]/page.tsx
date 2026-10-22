@@ -8,6 +8,9 @@ import {
   fetchCollections,
   fetchProducts,
 } from "@/lib/services/catalog";
+import { fetchStoreSettings } from "@/lib/services/storefront";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { breadcrumbJsonLd, siteBaseUrl } from "@/lib/seo";
 import { applyFilters, parseFilters } from "@/lib/shop/filter";
 import { formatPrice } from "@/lib/format";
 import type { CategorySlug, Product } from "@/lib/data/types";
@@ -44,6 +47,7 @@ export async function generateMetadata({
   return {
     title: category.name,
     description: category.description,
+    alternates: { canonical: `/category/${category.slug}` },
     openGraph: {
       title: `${category.name} · VELORA`,
       description: category.description,
@@ -72,9 +76,10 @@ export default async function CategoryPage({
     categories: [slug as CategorySlug],
   });
 
-  const [allProducts, collections] = await Promise.all([
+  const [allProducts, collections, settings] = await Promise.all([
     fetchProducts(),
     fetchCollections(),
+    fetchStoreSettings(),
   ]);
 
   const categoryProducts = allProducts.filter(
@@ -123,6 +128,12 @@ export default async function CategoryPage({
 
   return (
     <div className="bg-ivory">
+      <JsonLd
+        data={breadcrumbJsonLd(siteBaseUrl(settings), [
+          { name: "Home", path: "/" },
+          { name: category.name, path: `/category/${category.slug}` },
+        ])}
+      />
       <header className="relative flex min-h-[46dvh] items-end overflow-hidden bg-ink">
         <Image
           src={category.image}
