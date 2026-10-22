@@ -308,7 +308,7 @@ export function Header({
               type="button"
               onClick={() => setMenuOpen(true)}
               aria-label="Open menu"
-              className="p-2 text-ink transition-colors hover:text-bronze-deep lg:hidden"
+              className="-m-1 p-3 text-ink transition-colors hover:text-bronze-deep lg:hidden"
             >
               <Menu size={22} strokeWidth={1.8} />
             </button>
@@ -424,21 +424,21 @@ export function Header({
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label="Search"
-              className="rounded-full p-2 text-ink sm:p-2.5 transition-colors duration-300 hover:bg-parchment hover:text-bronze-deep"
+              className="rounded-full -m-1 p-3 text-ink transition-colors duration-300 hover:bg-parchment hover:text-bronze-deep sm:m-0 sm:p-2.5"
             >
               <Search size={21} strokeWidth={1.8} />
             </button>
             <Link
               href={user ? "/account" : "/login"}
               aria-label={user ? "Your account" : "Log in"}
-              className="hidden rounded-full p-2 text-ink sm:p-2.5 transition-colors duration-300 hover:bg-parchment hover:text-bronze-deep sm:block"
+              className="hidden rounded-full -m-1 p-3 text-ink transition-colors duration-300 hover:bg-parchment hover:text-bronze-deep sm:m-0 sm:block sm:p-2.5"
             >
               <User size={21} strokeWidth={1.8} />
             </Link>
             <Link
               href="/wishlist"
               aria-label={`Wishlist, ${wishlistCount} items`}
-              className="relative rounded-full p-2 text-ink sm:p-2.5 transition-colors duration-300 hover:bg-parchment hover:text-bronze-deep"
+              className="relative rounded-full -m-1 p-3 text-ink transition-colors duration-300 hover:bg-parchment hover:text-bronze-deep sm:m-0 sm:p-2.5"
             >
               <Heart size={21} strokeWidth={1.8} />
               <CountBadge count={wishlistCount} />
@@ -447,7 +447,7 @@ export function Header({
               type="button"
               onClick={() => setCartOpen(true)}
               aria-label={`Open bag, ${bagCount} items`}
-              className="relative rounded-full p-2 text-ink sm:p-2.5 transition-colors duration-300 hover:bg-parchment hover:text-bronze-deep"
+              className="relative rounded-full -m-1 p-3 text-ink transition-colors duration-300 hover:bg-parchment hover:text-bronze-deep sm:m-0 sm:p-2.5"
             >
               <ShoppingBag size={21} strokeWidth={1.8} />
               <CountBadge count={bagCount} />
