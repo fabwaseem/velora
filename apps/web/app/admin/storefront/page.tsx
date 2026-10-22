@@ -398,6 +398,7 @@ function MediaTab() {
                   <Button
                     variant="ghost"
                     size="sm"
+                    aria-label="Delete media asset"
                     className="h-10 rounded-md px-3 text-xs text-red-600"
                     onClick={() => setDeleting(m)}
                   >

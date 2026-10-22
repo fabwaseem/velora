@@ -443,7 +443,7 @@ export default function AdminProductsPage() {
 
       <p className="text-xs text-clay dark:text-zinc-500">
         Import format: CSV with headers{" "}
-        <code className="rounded bg-parchment px-1 dark:bg-white/8">slug,name,categorySlug,price,brandLine,description</code>{" "}
+        <code className="rounded bg-parchment px-1 break-all dark:bg-white/8">slug,name,categorySlug,price,brandLine,description</code>{" "}
         (price in dollars).
       </p>
 
