@@ -176,10 +176,20 @@
     body {
         @apply bg-background text-foreground;
         text-rendering: optimizeLegibility;
+        /* `clip` (not hidden) so position: sticky keeps working */
+        overflow-x: clip;
+        -webkit-tap-highlight-color: transparent;
     }
     html {
         @apply font-sans;
         scroll-behavior: smooth;
+        overflow-x: clip;
+        -webkit-text-size-adjust: 100%;
+    }
+    /* Kill the double-tap zoom delay on interactive elements */
+    a,
+    button {
+        touch-action: manipulation;
     }
     ::selection {
         background: #a97c50;
@@ -222,5 +232,23 @@
     }
     .no-scrollbar::-webkit-scrollbar {
         display: none;
+    }
+    /* Safe-area insets (require viewport-fit: cover, set in the root
+       layout) — for fixed bars and sheets that meet the device edge */
+    .pb-safe {
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+    .pt-safe {
+        padding-top: env(safe-area-inset-top);
+    }
+}
+
+/* Toasts must clear the mobile bottom navigation (and the gesture bar)
+   below lg. Sonner positions its container from these custom properties,
+   so overriding the variables is enough — no !important needed. */
+@media (max-width: 1023.98px) {
+    [data-sonner-toaster][data-y-position="bottom"] {
+        --offset-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+        --mobile-offset-bottom: calc(4.5rem + env(safe-area-inset-bottom));
     }
 }

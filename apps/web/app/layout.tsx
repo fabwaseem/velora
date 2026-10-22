@@ -10,6 +10,7 @@ import { CartDrawer } from "@/components/layout/CartDrawer";
 import { SearchOverlay } from "@/components/layout/SearchOverlay";
 import { QuickView } from "@/components/product/QuickView";
 import { MobileMenu } from "@/components/layout/MobileMenu";
+import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { ScrollToTop } from "@/components/layout/ScrollToTop";
 import { Toaster } from "@/components/ui/sonner";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -82,6 +83,8 @@ export const viewport: Viewport = {
   themeColor: "#16130e",
   width: "device-width",
   initialScale: 1,
+  // Required for env(safe-area-inset-*) to resolve on notched devices.
+  viewportFit: "cover",
 };
 
 export default async function RootLayout({
@@ -116,6 +119,7 @@ export default async function RootLayout({
         </main>
         <StorefrontChrome hideOnCheckout>
           <Footer settings={settings} />
+          <MobileBottomNav />
           <CartDrawer />
           <SearchOverlay />
           <QuickView />

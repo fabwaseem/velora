@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { motion } from "motion/react";
 
 import {
@@ -39,6 +39,7 @@ const menuItemVariants = {
 export function MobileMenu() {
   const menuOpen = useStore((s) => s.menuOpen);
   const setMenuOpen = useStore((s) => s.setMenuOpen);
+  const setSearchOpen = useStore((s) => s.setSearchOpen);
   const user = useStore((s) => s.user);
 
   const close = () => setMenuOpen(false);
@@ -72,19 +73,35 @@ export function MobileMenu() {
           </Link>
           <SheetClose
             aria-label="Close menu"
-            className="p-2 text-ink transition-colors hover:text-bronze-deep"
+            className="p-2.5 text-ink transition-colors hover:text-bronze-deep"
           >
             <X size={20} strokeWidth={1.8} />
           </SheetClose>
         </div>
 
         <motion.nav
-          className="flex-1 overflow-y-auto px-5 py-5"
+          className="flex-1 overflow-y-auto px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
           aria-label="Mobile"
           variants={menuListVariants}
           initial="hidden"
           animate="show"
         >
+          {/* Search entry — swaps the menu for the search overlay */}
+          <motion.div variants={menuItemVariants}>
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                setSearchOpen(true);
+              }}
+              aria-label="Search products"
+              className="mb-6 flex w-full items-center gap-3 border border-ink/15 bg-cream px-4 py-3 text-left text-sm text-clay transition-colors hover:border-bronze/50 hover:text-bronze-deep"
+            >
+              <Search size={18} strokeWidth={1.8} className="shrink-0" />
+              Search dresses, coats, leather…
+            </button>
+          </motion.div>
+
           <ul>
             {PRIMARY_LINKS.map((link) => (
               <motion.li key={link.label} variants={menuItemVariants}>
@@ -103,12 +120,12 @@ export function MobileMenu() {
             Collections
           </motion.p>
           <ul className="mt-1">
-            {COLLECTIONS.slice(0, 3).map((collection) => (
+            {COLLECTIONS.map((collection) => (
               <motion.li key={collection.slug} variants={menuItemVariants}>
                 <Link
                   href={`/collections/${collection.slug}`}
                   onClick={close}
-                  className="block py-1.5 pl-1 font-display text-xl text-ink/85 transition-colors hover:text-bronze-deep"
+                  className="block py-2.5 pl-1 font-display text-xl text-ink/85 transition-colors hover:text-bronze-deep"
                 >
                   {collection.name}
                 </Link>
@@ -125,7 +142,7 @@ export function MobileMenu() {
                   href={link.href}
                   onClick={close}
                   className={cn(
-                    "block py-1.5 text-xs font-semibold tracking-[0.2em] text-ink uppercase",
+                    "block py-3 text-sm font-semibold tracking-[0.18em] text-ink uppercase",
                     "transition-colors hover:text-bronze-deep",
                   )}
                 >
