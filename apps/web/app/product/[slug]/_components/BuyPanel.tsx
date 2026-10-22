@@ -186,13 +186,18 @@ export function BuyPanel({
                   aria-label={`Select colour ${colour.name}`}
                   title={colour.name}
                   onClick={() => setSelectedColour(colour.name)}
-                  className={`size-10 rounded-full border transition ${
-                    selected
-                      ? "ring-2 ring-bronze ring-offset-2 ring-offset-ivory"
-                      : "border-ink/20 hover:border-ink/50"
-                  }`}
-                  style={{ backgroundColor: colour.hex }}
-                />
+                  className="group flex size-11 items-center justify-center rounded-full"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`size-10 rounded-full border transition ${
+                      selected
+                        ? "ring-2 ring-bronze ring-offset-2 ring-offset-ivory"
+                        : "border-ink/20 group-hover:border-ink/50"
+                    }`}
+                    style={{ backgroundColor: colour.hex }}
+                  />
+                </button>
               );
             })}
           </div>
@@ -265,7 +270,7 @@ export function BuyPanel({
                     setSelectedSize(size);
                     setSizeError(null);
                   }}
-                  className={`min-w-12 border px-3 py-2.5 text-sm font-semibold transition-colors ${
+                  className={`inline-flex h-11 min-w-12 items-center justify-center border px-3 text-sm font-semibold transition-colors ${
                     selected
                       ? "border-ink bg-ink text-ivory"
                       : "border-ink/20 bg-cream text-ink hover:border-ink"

@@ -92,7 +92,7 @@ export function StickyBar({ product }: StickyBarProps) {
           aria-label={`Buy ${product.name}`}
         >
           <div
-            className="mx-auto flex w-full max-w-7xl items-center gap-3 px-4 pt-2.5 sm:gap-4 sm:px-6 lg:px-8"
+            className="mx-auto flex w-full max-w-7xl items-center gap-2 px-3 pt-2.5 sm:gap-4 sm:px-6 lg:px-8"
             style={{
               paddingBottom: "max(0.625rem, env(safe-area-inset-bottom))",
             }}
@@ -110,7 +110,10 @@ export function StickyBar({ product }: StickyBarProps) {
             ) : null}
 
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-ink">
+              {/* On narrow phones the name is dropped so price, size and
+                  the CTA keep their full size — the page above the bar
+                  already names the piece. */}
+              <p className="hidden truncate text-sm font-semibold text-ink sm:block">
                 {product.name}
               </p>
               <Price
@@ -121,7 +124,7 @@ export function StickyBar({ product }: StickyBarProps) {
             </div>
 
             {sizes.length > 0 ? (
-              <label className="flex items-center gap-2 text-xs font-medium text-clay">
+              <label className="flex items-center gap-1.5 text-xs font-medium text-clay sm:gap-2">
                 <span className="hidden sm:inline">Size</span>
                 <select
                   value={selectedSize ?? ""}
@@ -129,7 +132,7 @@ export function StickyBar({ product }: StickyBarProps) {
                     setSelectedSize(event.target.value || null)
                   }
                   aria-label={`Choose a size for ${product.name}`}
-                  className="h-10 border border-ink/20 bg-cream px-2 text-sm font-semibold text-ink focus-visible:ring-2 focus-visible:ring-bronze focus-visible:outline-none"
+                  className="h-10 border border-ink/20 bg-cream px-1.5 text-xs font-semibold text-ink focus-visible:ring-2 focus-visible:ring-bronze focus-visible:outline-none sm:px-2 sm:text-sm"
                 >
                   <option value="">Select</option>
                   {sizes.map((size) => (
@@ -145,7 +148,7 @@ export function StickyBar({ product }: StickyBarProps) {
               type="button"
               onClick={handleAdd}
               disabled={!inStock}
-              className="h-11 shrink-0 rounded-none bg-ink px-5 text-sm font-semibold text-ivory hover:bg-ink-2 disabled:opacity-50 sm:px-7"
+              className="h-11 shrink-0 rounded-none bg-ink px-4 text-[13px] font-semibold text-ivory hover:bg-ink-2 disabled:opacity-50 sm:px-7 sm:text-sm"
             >
               <ShoppingBag className="size-4" aria-hidden="true" />
               {inStock ? "Add to Bag" : "Sold Out"}

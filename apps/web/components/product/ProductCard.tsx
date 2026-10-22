@@ -113,7 +113,9 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
             ) : null}
           </div>
 
-          {/* Wishlist */}
+          {/* Wishlist — 44px hit area around the 36px visual circle;
+              the button sits 4px further out so the circle itself
+              stays exactly where it was (top-3 / right-3). */}
           <motion.button
             type="button"
             whileTap={{ scale: 0.8 }}
@@ -124,35 +126,40 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
                 : `Add ${product.name} to wishlist`
             }
             aria-pressed={wishlisted}
-            className="absolute top-3 right-3 z-10 flex size-9 items-center justify-center rounded-full bg-cream/90 shadow-sm backdrop-blur transition-colors hover:bg-cream"
+            className="absolute top-2 right-2 z-10 flex size-11 items-center justify-center"
           >
-            <motion.span
-              key={String(wishlisted)}
-              initial={{ scale: 0.5 }}
-              animate={{ scale: 1 }}
-              transition={{ type: "spring", stiffness: 500, damping: 15 }}
-              className="flex"
-            >
-              <Heart
-                size={17}
-                strokeWidth={1.8}
-                className={
-                  wishlisted ? "fill-bronze text-bronze" : "fill-transparent text-ink"
-                }
-              />
-            </motion.span>
+            <span className="flex size-9 items-center justify-center rounded-full bg-cream/90 shadow-sm backdrop-blur transition-colors hover:bg-cream">
+              <motion.span
+                key={String(wishlisted)}
+                initial={{ scale: 0.5 }}
+                animate={{ scale: 1 }}
+                transition={{ type: "spring", stiffness: 500, damping: 15 }}
+                className="flex"
+              >
+                <Heart
+                  size={17}
+                  strokeWidth={1.8}
+                  className={
+                    wishlisted ? "fill-bronze text-bronze" : "fill-transparent text-ink"
+                  }
+                />
+              </motion.span>
+            </span>
           </motion.button>
 
           {/* Quick view — sits above the Add to Bag bar; always visible on
-              touch layouts, revealed on hover/focus on large screens. */}
+              touch layouts, revealed on hover/focus on large screens.
+              Same 44px hit area / 36px visual circle treatment. */}
           <motion.button
             type="button"
             whileTap={{ scale: 0.85 }}
             onClick={handleQuickView}
             aria-label={`Quick view ${product.name}`}
-            className="absolute right-3 bottom-16 z-10 flex size-9 items-center justify-center rounded-full bg-cream/90 text-ink shadow-sm backdrop-blur transition-all duration-300 hover:bg-cream hover:text-bronze-deep focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
+            className="absolute right-2 bottom-15 z-10 flex size-11 items-center justify-center transition-all duration-300 focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
           >
-            <Eye size={17} strokeWidth={1.8} />
+            <span className="flex size-9 items-center justify-center rounded-full bg-cream/90 text-ink shadow-sm backdrop-blur transition-colors hover:bg-cream hover:text-bronze-deep">
+              <Eye size={17} strokeWidth={1.8} />
+            </span>
           </motion.button>
 
           {/* Bottom overlay */}
@@ -161,12 +168,12 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
               type="button"
               onClick={handleAddToBag}
               aria-label={`Add ${product.name} to bag`}
-              className="absolute inset-x-0 bottom-0 z-10 w-full translate-y-full bg-ink/90 py-3 text-center text-xs font-semibold tracking-[0.2em] text-ivory uppercase backdrop-blur transition-all duration-300 group-hover:translate-y-0 hover:bg-bronze-deep focus-visible:translate-y-0"
+              className="absolute inset-x-0 bottom-0 z-10 flex h-11 w-full translate-y-full items-center justify-center bg-ink/90 text-center text-xs font-semibold tracking-[0.2em] text-ivory uppercase backdrop-blur transition-all duration-300 group-hover:translate-y-0 hover:bg-bronze-deep focus-visible:translate-y-0"
             >
               Add to Bag
             </button>
           ) : (
-            <span className="absolute inset-x-0 bottom-0 z-10 bg-ink/70 py-3 text-center text-xs font-semibold tracking-[0.2em] text-ivory uppercase backdrop-blur">
+            <span className="absolute inset-x-0 bottom-0 z-10 flex h-11 items-center justify-center bg-ink/70 text-center text-xs font-semibold tracking-[0.2em] text-ivory uppercase backdrop-blur">
               Sold Out
             </span>
           )}

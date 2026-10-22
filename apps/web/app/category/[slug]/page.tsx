@@ -11,7 +11,7 @@ import {
 import { fetchStoreSettings } from "@/lib/services/storefront";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { breadcrumbJsonLd, siteBaseUrl } from "@/lib/seo";
-import { applyFilters, parseFilters } from "@/lib/shop/filter";
+import { applyFilters, parseFilters, toFilterIndex } from "@/lib/shop/filter";
 import { formatPrice } from "@/lib/format";
 import type { CategorySlug, Product } from "@/lib/data/types";
 import { ProductCard } from "@/components/product/ProductCard";
@@ -192,13 +192,26 @@ export default async function CategoryPage({
 
           <div>
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-              <MobileFilterSheet resultCount={results.length}>
-                {panel("cat-mobile")}
-              </MobileFilterSheet>
-              <p className="hidden text-sm text-clay lg:block" role="status">
+              <MobileFilterSheet
+                filters={filters}
+                countIndex={toFilterIndex(categoryProducts)}
+                counts={{
+                  categories: {},
+                  collections: collectionCounts,
+                  brands: brandCounts,
+                }}
+                lockCategory
+                sizes={sizes}
+                colors={Array.from(colourMap.values())}
+                collectionLabels={labels}
+                idPrefix="cat-mobile"
+              />
+              <p className="text-sm text-clay" role="status">
                 {results.length} {results.length === 1 ? "piece" : "pieces"}
               </p>
-              <SortSelect sort={filters.sort} />
+              <div className="hidden lg:block">
+                <SortSelect sort={filters.sort} />
+              </div>
             </div>
 
             <div className="mb-8">
@@ -206,7 +219,7 @@ export default async function CategoryPage({
             </div>
 
             {results.length > 0 ? (
-              <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-5 xl:grid-cols-3">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-5 md:grid-cols-3">
                 {results.map((product) => (
                   <ProductCard key={product.slug} product={product} />
                 ))}
