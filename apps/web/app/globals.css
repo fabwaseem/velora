@@ -191,6 +191,25 @@
     button {
         touch-action: manipulation;
     }
+    /* Tailwind v4 preflight leaves buttons at cursor: default — every
+       clickable element gets a pointer instead. Text inputs/textareas
+       are deliberately absent (they keep the text cursor), and more
+       specific utilities (e.g. the gallery's cursor-zoom-in) still win
+       because utilities layer after base. */
+    button:not(:disabled),
+    [role="button"],
+    a[href],
+    select:not(:disabled),
+    summary,
+    input[type="checkbox"]:not(:disabled),
+    input[type="radio"]:not(:disabled),
+    label:has(> input[type="checkbox"]:not(:disabled)),
+    label:has(> input[type="radio"]:not(:disabled)) {
+        cursor: pointer;
+    }
+    button:disabled {
+        cursor: not-allowed;
+    }
     ::selection {
         background: #a97c50;
         color: #faf6f0;
@@ -231,6 +250,14 @@
         -ms-overflow-style: none;
     }
     .no-scrollbar::-webkit-scrollbar {
+        display: none;
+    }
+    /* Same treatment under the name the product rails use */
+    .scrollbar-hide {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+    .scrollbar-hide::-webkit-scrollbar {
         display: none;
     }
     /* Safe-area insets (require viewport-fit: cover, set in the root

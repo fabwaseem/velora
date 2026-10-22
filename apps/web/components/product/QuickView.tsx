@@ -215,7 +215,7 @@ function QuickViewBody({ slug, onClose }: { slug: string; onClose: () => void })
                     aria-label={`Select size ${option}`}
                     onClick={() => setSelectedSize(option)}
                     className={cn(
-                      "inline-flex h-11 min-w-11 items-center justify-center border px-3 text-sm font-semibold transition-colors",
+                      "inline-flex h-12 min-w-11 items-center justify-center border px-3 text-sm font-semibold transition-colors",
                       selected
                         ? "border-ink bg-ink text-ivory"
                         : "border-ink/20 bg-cream text-ink hover:border-ink",
@@ -247,13 +247,13 @@ function QuickViewBody({ slug, onClose }: { slug: string; onClose: () => void })
         {/* In-body buy row — sm+ only; on phones the sticky footer
             below carries price + Add to Bag. */}
         <div className="mt-5 flex items-stretch gap-3 max-sm:hidden">
-          <div className="flex items-center border border-ink/20 bg-cream">
+          <div className="flex h-12 items-center border border-ink/20 bg-cream">
             <button
               type="button"
               aria-label="Decrease quantity"
               onClick={() => setQty((value) => Math.max(1, value - 1))}
               disabled={qty <= 1}
-              className="flex h-full w-11 items-center justify-center text-ink transition hover:bg-linen disabled:opacity-40"
+              className="flex h-full w-12 items-center justify-center text-ink transition hover:bg-linen disabled:opacity-40"
             >
               <Minus className="size-4" aria-hidden="true" />
             </button>
@@ -269,7 +269,7 @@ function QuickViewBody({ slug, onClose }: { slug: string; onClose: () => void })
               aria-label="Increase quantity"
               onClick={() => setQty((value) => Math.min(9, value + 1))}
               disabled={qty >= 9}
-              className="flex h-full w-11 items-center justify-center text-ink transition hover:bg-linen disabled:opacity-40"
+              className="flex h-full w-12 items-center justify-center text-ink transition hover:bg-linen disabled:opacity-40"
             >
               <Plus className="size-4" aria-hidden="true" />
             </button>
@@ -310,7 +310,7 @@ function QuickViewBody({ slug, onClose }: { slug: string; onClose: () => void })
           type="button"
           onClick={handleAddToBag}
           disabled={!product.inStock}
-          className="flex h-11 flex-1 items-center justify-center gap-2 bg-ink px-4 text-sm font-semibold text-ivory transition-all hover:bg-bronze-deep active:scale-[0.98] disabled:opacity-50"
+          className="flex h-12 flex-1 items-center justify-center gap-2 bg-ink px-4 text-sm font-semibold text-ivory transition-all hover:bg-bronze-deep active:scale-[0.98] disabled:opacity-50"
         >
           <ShoppingBag className="size-4" aria-hidden="true" />
           {product.inStock ? "Add to Bag" : "Sold Out"}

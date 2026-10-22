@@ -46,7 +46,7 @@ export function Gallery({ product }: GalleryProps) {
   }
 
   return (
-    <div className="flex flex-col-reverse gap-3 sm:flex-row sm:gap-4">
+    <div className="flex flex-col-reverse gap-3 self-start sm:flex-row sm:items-start sm:gap-4 lg:sticky lg:top-32">
       {images.length > 1 ? (
         <div
           className="flex gap-3 sm:flex-col"
