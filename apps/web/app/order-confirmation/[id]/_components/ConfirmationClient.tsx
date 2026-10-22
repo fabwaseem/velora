@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { motion } from "motion/react";
-import { ArrowRight, Check, PackageSearch, Truck } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
+import { ArrowRight, PackageSearch, Truck } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, formatPrice } from "@/lib/format";
 import { useMounted } from "@/lib/hooks/use-mounted";
@@ -12,6 +12,7 @@ import { PaymentInfoPanel } from "@/components/orders/PaymentInfoPanel";
 
 export function ConfirmationClient({ id }: { id: string }) {
   const mounted = useMounted();
+  const reduceMotion = useReducedMotion();
   const orders = useStore((s) => s.orders);
   const order = orders.find((o) => o.id === id);
 
@@ -65,12 +66,54 @@ export function ConfirmationClient({ id }: { id: string }) {
     <div className="mx-auto w-full max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
       <div className="flex flex-col items-center text-center">
         <motion.span
-          initial={{ scale: 0.5, opacity: 0 }}
+          initial={{ scale: 0.6, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: "spring", stiffness: 260, damping: 16 }}
-          className="flex size-20 items-center justify-center rounded-full bg-bronze text-ivory"
+          className="relative flex size-20 items-center justify-center"
+          aria-hidden="true"
         >
-          <Check className="size-10" strokeWidth={2.5} />
+          <svg viewBox="0 0 80 80" className="size-20 -rotate-90">
+            <circle
+              cx="40"
+              cy="40"
+              r="36"
+              fill="none"
+              strokeWidth="2.5"
+              style={{ stroke: "var(--color-parchment)" }}
+            />
+            <motion.circle
+              cx="40"
+              cy="40"
+              r="36"
+              fill="none"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              style={{ stroke: "var(--color-bronze)" }}
+              initial={{ pathLength: reduceMotion ? 1 : 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{
+                duration: reduceMotion ? 0 : 0.7,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+            />
+          </svg>
+          <svg viewBox="0 0 80 80" className="absolute inset-0 size-20">
+            <motion.path
+              d="M26 41.5 35.5 51 54 31"
+              fill="none"
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              style={{ stroke: "var(--color-bronze-deep)" }}
+              initial={{ pathLength: reduceMotion ? 1 : 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{
+                duration: reduceMotion ? 0 : 0.35,
+                delay: reduceMotion ? 0 : 0.55,
+                ease: "easeOut",
+              }}
+            />
+          </svg>
         </motion.span>
         <p className="kicker mt-8 text-bronze-deep">Thank you</p>
         <h1 className="mt-2 font-display text-4xl text-ink sm:text-5xl">

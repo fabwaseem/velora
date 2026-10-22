@@ -47,11 +47,33 @@ export default function AccountOverviewPage() {
   const defaultAddress =
     addresses.find((a) => a.isDefault) ?? addresses[0] ?? null;
 
+  const memberSinceLabel = /^\d{4}$/.test(user.memberSince.trim())
+    ? user.memberSince.trim()
+    : formatDate(user.memberSince);
+  const latestOrder = orders.reduce<(typeof orders)[number] | undefined>(
+    (latest, order) =>
+      !latest || order.date > latest.date ? order : latest,
+    undefined,
+  );
   const stats = [
-    { label: "Orders", value: String(orders.length), Icon: Package, href: "/account/orders" },
+    {
+      label: "Orders",
+      value: String(orders.length),
+      sub: latestOrder
+        ? `Latest ${latestOrder.id} · ${formatDate(latestOrder.date)}`
+        : undefined,
+      Icon: Package,
+      href: "/account/orders",
+    },
     { label: "Wishlist pieces", value: String(wishlist.length), Icon: Heart, href: "/account/wishlist" },
     { label: "Saved addresses", value: String(addresses.length), Icon: MapPin, href: "/account/addresses" },
-    { label: "Membership tier", value: user.tier, Icon: Gem, href: "/account/settings" },
+    {
+      label: "Membership tier",
+      value: user.tier,
+      sub: `Member since ${memberSinceLabel}`,
+      Icon: Gem,
+      href: "/account/settings",
+    },
   ];
 
   return (
@@ -65,7 +87,7 @@ export default function AccountOverviewPage() {
       </p>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {stats.map(({ label, value, Icon, href }) => (
+        {stats.map(({ label, value, sub, Icon, href }) => (
           <Link
             key={label}
             href={href}
@@ -74,6 +96,7 @@ export default function AccountOverviewPage() {
             <Icon className="size-5 text-bronze-deep" />
             <p className="mt-3 font-display text-3xl text-ink">{value}</p>
             <p className="mt-1 text-sm text-clay">{label}</p>
+            {sub ? <p className="mt-0.5 text-xs text-taupe">{sub}</p> : null}
           </Link>
         ))}
       </div>

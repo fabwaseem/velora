@@ -98,7 +98,9 @@ const COMPANY_LINKS = [
 
 const SUPPORT_LINKS = [
   { label: "Track order", href: "/track-order" },
-  { label: "Shipping & returns", href: "/faq" },
+  { label: "Shipping & returns", href: "/shipping-returns" },
+  { label: "Privacy", href: "/privacy" },
+  { label: "Terms", href: "/terms" },
   { label: "Size guide", href: "/faq" },
   { label: "Contact", href: "/support" },
 ] as const;
@@ -275,13 +277,13 @@ export function Footer({
             ))}
           </div>
           <p className="flex gap-2">
-            <a href="#" className="transition-colors hover:text-ivory">
+            <Link href="/privacy" className="transition-colors hover:text-ivory">
               Privacy
-            </a>
+            </Link>
             <span aria-hidden="true">·</span>
-            <a href="#" className="transition-colors hover:text-ivory">
+            <Link href="/terms" className="transition-colors hover:text-ivory">
               Terms
-            </a>
+            </Link>
           </p>
         </div>
       </div>
