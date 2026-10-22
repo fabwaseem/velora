@@ -55,7 +55,11 @@
     --color-linen: #ede4d3;
     --color-cream: #fffdf8;
     --color-sand: #e0d3ba;
-    --color-taupe: #a79b8a;
+    /* Taupe darkened #a79b8a → #716453 (Phase 5 a11y): the old value was
+       2.2–2.7:1 on the ivory/cream/parchment grounds — far under WCAG AA
+       for the small text it carries. #716453 keeps the warm taupe hue
+       and reaches 4.6–5.7:1 on every light surface. */
+    --color-taupe: #716453;
     --color-clay: #6f6353;
     --color-ink: #16130e;
     --color-ink-2: #221d15;
@@ -180,6 +184,13 @@
     ::selection {
         background: #a97c50;
         color: #faf6f0;
+    }
+    /* One visible keyboard focus across the storefront, in house bronze.
+       Components that manage their own focus ring opt out with
+       `focus-visible:outline-none` and keep their ring treatment. */
+    :focus-visible {
+        outline: 2px solid var(--color-bronze-deep);
+        outline-offset: 2px;
     }
     @media (prefers-reduced-motion: reduce) {
         html {

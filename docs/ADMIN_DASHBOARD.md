@@ -84,7 +84,10 @@ SVG charts, stat cards, status badges, confirm dialogs, `useAdminQuery`).
   to shoppers actively checking out. Secrets stay in env vars.
 - **CMS**: ordered `HomeSection` rows drive the homepage (the storefront
   falls back to the built-in section sequence when the API is unreachable,
-  so the page never renders blank). About/FAQ/Support are built-in designed
+  so the page never renders blank). The **Reset** button (Admin →
+  Storefront → Homepage sections) restores the 11 seeded default sections
+  — order, copy and enabled state — via `POST /admin/home-sections/reset`,
+  replacing whatever the list currently holds. About/FAQ/Support are built-in designed
   pages; the earlier markdown content-pages feature was removed at the
   owner's request (the `ContentPage` table remains in the schema, unused).
 - **Payments**: checkout branches on `paymentMethod`. Bank transfer orders

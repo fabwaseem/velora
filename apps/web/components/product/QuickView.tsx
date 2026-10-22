@@ -266,7 +266,7 @@ function QuickViewBody({ slug, onClose }: { slug: string; onClose: () => void })
             type="button"
             onClick={handleAddToBag}
             disabled={!product.inStock}
-            className="flex h-12 flex-1 items-center justify-center gap-2 bg-ink px-5 text-sm font-semibold text-ivory transition-colors hover:bg-bronze-deep disabled:opacity-50"
+            className="flex h-12 flex-1 items-center justify-center gap-2 bg-ink px-5 text-sm font-semibold text-ivory transition-all hover:bg-bronze-deep active:scale-[0.98] disabled:opacity-50"
           >
             <ShoppingBag className="size-4" aria-hidden="true" />
             {product.inStock ? "Add to Bag" : "Sold Out"}
