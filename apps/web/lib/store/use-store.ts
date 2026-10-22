@@ -17,7 +17,7 @@ import {
   setDefaultApiAddress,
   updateApiAddress,
 } from "../services/account";
-import { fetchServerCart, mergeGuestCart } from "../services/cart";
+import { fetchServerCart, mergeGuestCart, unionCartLines } from "../services/cart";
 import { fetchOrders } from "../services/orders";
 
 export interface CartLine {
@@ -128,12 +128,16 @@ async function hydrateSignedInUser(
 
   // 2. Cart: after a fresh sign-in/sign-up, merge the local guest cart into
   //    the server cart and hydrate the merged result back. On a passive
-  //    session restore the local cart already mirrors the server, so just
-  //    re-read it (merging again would double quantities).
+  //    session restore, union the server cart with the local one instead of
+  //    replacing it: the local cart normally mirrors the server, but when
+  //    it doesn't (guest items added under a lingering session, a server
+  //    cart cleared elsewhere) a straight replace silently deletes items
+  //    the shopper is looking at. The union never loses a line; checkout
+  //    re-syncs the server cart from the local one before ordering anyway.
   try {
     const lines = opts.mergeGuestCart
       ? await mergeGuestCart(get().cart)
-      : await fetchServerCart();
+      : unionCartLines(await fetchServerCart(), get().cart);
     set({ cart: lines });
   } catch {
     // Keep the local cart; checkout re-syncs before placing the order.

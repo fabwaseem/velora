@@ -12,6 +12,34 @@ import type { CartLine } from "../store/use-store";
 import { apiFetch } from "./api-client";
 import { apiCartToWebLines, type ApiCart } from "./api-mappers";
 
+/**
+ * Read-only union of the server cart and the local cart, keyed by line
+ * key: server lines win on fields, quantities take the max of the two
+ * (equal when the local cart truly mirrors the server), and local-only
+ * lines are kept. Used on passive session restore so a stale or empty
+ * server cart can never silently wipe items the shopper just added
+ * locally — the failure mode this replaces was a straight
+ * `set({ cart: serverLines })` overwrite.
+ */
+export function unionCartLines(
+  serverLines: CartLine[],
+  localLines: CartLine[],
+): CartLine[] {
+  const byKey = new Map<string, CartLine>();
+  for (const line of serverLines) byKey.set(line.key, line);
+  for (const line of localLines) {
+    const existing = byKey.get(line.key);
+    if (existing) {
+      if (line.qty > existing.qty) {
+        byKey.set(line.key, { ...existing, qty: line.qty });
+      }
+    } else {
+      byKey.set(line.key, line);
+    }
+  }
+  return Array.from(byKey.values());
+}
+
 /** GET /cart → web cart lines. Requires a session. */
 export async function fetchServerCart(): Promise<CartLine[]> {
   const cart = await apiFetch<ApiCart>("/cart");
