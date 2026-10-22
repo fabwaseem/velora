@@ -191,6 +191,25 @@
     button {
         touch-action: manipulation;
     }
+    /* Tailwind v4 preflight leaves buttons at cursor: default — every
+       clickable element gets a pointer instead. Text inputs/textareas
+       are deliberately absent (they keep the text cursor), and more
+       specific utilities (e.g. the gallery's cursor-zoom-in) still win
+       because utilities layer after base. */
+    button:not(:disabled),
+    [role="button"],
+    a[href],
+    select:not(:disabled),
+    summary,
+    input[type="checkbox"]:not(:disabled),
+    input[type="radio"]:not(:disabled),
+    label:has(> input[type="checkbox"]:not(:disabled)),
+    label:has(> input[type="radio"]:not(:disabled)) {
+        cursor: pointer;
+    }
+    button:disabled {
+        cursor: not-allowed;
+    }
     ::selection {
         background: #a97c50;
         color: #faf6f0;
@@ -248,6 +267,14 @@
     .scrollbar-thin::-webkit-scrollbar-track {
         background: transparent;
     }
+    /* Same treatment under the name the product rails use */
+    .scrollbar-hide {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+    .scrollbar-hide::-webkit-scrollbar {
+        display: none;
+    }
     /* Safe-area insets (require viewport-fit: cover, set in the root
        layout) — for fixed bars and sheets that meet the device edge */
     .pb-safe {
@@ -265,5 +292,49 @@
     [data-sonner-toaster][data-y-position="bottom"] {
         --offset-bottom: calc(4.5rem + env(safe-area-inset-bottom));
         --mobile-offset-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    }
+}
+
+/* Touch floors for the shared primitives below lg. These are min-height /
+   min-width ONLY: they raise undersized controls to a tappable size on
+   touch screens, and they can never shrink or override a call site's own
+   height (an h-11/h-12 control is already above the floor). This replaces
+   the Phase-4 approach of responsive heights inside the component
+   variants, whose lg: classes survived tailwind-merge next to call-site
+   heights and silently won at desktop widths. */
+@media (max-width: 1023.98px) {
+    [data-slot="button"][data-size="default"] {
+        min-height: 2.5rem;
+    }
+    [data-slot="button"][data-size="sm"] {
+        min-height: 2.25rem;
+    }
+    [data-slot="button"][data-size="lg"] {
+        min-height: 2.75rem;
+    }
+    [data-slot="button"][data-size="icon"] {
+        min-height: 2.5rem;
+        min-width: 2.5rem;
+    }
+    [data-slot="button"][data-size="icon-sm"] {
+        min-height: 2.25rem;
+        min-width: 2.25rem;
+    }
+    [data-slot="button"][data-size="icon-xs"] {
+        min-height: 2rem;
+        min-width: 2rem;
+    }
+    [data-slot="button"][data-size="icon-lg"] {
+        min-height: 2.75rem;
+        min-width: 2.75rem;
+    }
+    [data-slot="input"] {
+        min-height: 2.5rem;
+    }
+    [data-slot="select-trigger"][data-size="default"] {
+        min-height: 2.5rem;
+    }
+    [data-slot="select-trigger"][data-size="sm"] {
+        min-height: 2.25rem;
     }
 }

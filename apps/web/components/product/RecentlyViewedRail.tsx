@@ -7,6 +7,7 @@ import { useMounted } from "@/lib/hooks/use-mounted";
 import { fetchProductBySlug } from "@/lib/services/catalog";
 import { useStore } from "@/lib/store/use-store";
 
+import { DragRail } from "./DragRail";
 import { ProductCard } from "./ProductCard";
 
 export interface RecentlyViewedRailProps {
@@ -62,15 +63,13 @@ export function RecentlyViewedRail({ excludeSlug }: RecentlyViewedRailProps) {
           Pick up where you left off
         </h2>
       </div>
-      <div className="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
-        <div className="flex gap-4 sm:gap-5">
-          {products.map((product) => (
-            <div key={product.slug} className="w-56 shrink-0 sm:w-64">
-              <ProductCard product={product} />
-            </div>
-          ))}
-        </div>
-      </div>
+      <DragRail>
+        {products.map((product) => (
+          <div key={product.slug} className="w-56 shrink-0 sm:w-64">
+            <ProductCard product={product} />
+          </div>
+        ))}
+      </DragRail>
     </section>
   );
 }

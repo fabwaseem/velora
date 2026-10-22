@@ -9,7 +9,6 @@ import {
   Minus,
   Plus,
   RotateCcw,
-  Ruler,
   ShieldCheck,
   ShoppingBag,
   Truck,
@@ -23,6 +22,7 @@ import {
   DeliveryInfo,
   type PaymentMethodLabel,
 } from "./DeliveryInfo";
+import { SizeGuide } from "./SizeGuide";
 import { RatingStars } from "@/components/product/RatingStars";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,14 +31,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 
 export interface BuyPanelProps {
@@ -49,6 +41,9 @@ export interface BuyPanelProps {
   paymentMethods?: PaymentMethodLabel[];
   /** Admin-managed store settings that the trust copy mirrors. */
   storeSettings?: { freeShipThreshold: number; returnsWindowDays: number } | null;
+  /** Related pieces previewed inside the size guide's
+   *  "Complete your fit" strip (up to three). */
+  previews?: Product[];
 }
 
 interface ColourOption {
@@ -60,19 +55,12 @@ function normaliseColours(product: Product): ColourOption[] {
   return product.colors.map((colour) => ({ name: colour.name, hex: colour.hex }));
 }
 
-const SIZE_GUIDE_ROWS: [string, string, string, string][] = [
-  ["XS", "4", "8", "31–32\""],
-  ["S", "6", "10", "33–34\""],
-  ["M", "8", "12", "35–36\""],
-  ["L", "10", "14", "37–39\""],
-  ["XL", "12", "16", "40–42\""],
-];
-
 export function BuyPanel({
   product,
   categoryName,
   paymentMethods = [],
   storeSettings = null,
+  previews = [],
 }: BuyPanelProps) {
   const router = useRouter();
   const mounted = useMounted();
@@ -186,7 +174,7 @@ export function BuyPanel({
                   aria-label={`Select colour ${colour.name}`}
                   title={colour.name}
                   onClick={() => setSelectedColour(colour.name)}
-                  className="group flex size-11 items-center justify-center rounded-full"
+                  className="group flex size-12 items-center justify-center rounded-full"
                 >
                   <span
                     aria-hidden="true"
@@ -208,54 +196,7 @@ export function BuyPanel({
         <fieldset className="mt-8">
           <div className="flex items-center justify-between">
             <legend className="text-sm font-semibold text-ink">Size</legend>
-            <Dialog>
-              <DialogTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="rounded-none text-clay hover:text-ink"
-                  />
-                }
-              >
-                <Ruler className="size-4" aria-hidden="true" />
-                Size guide
-              </DialogTrigger>
-              <DialogContent className="rounded-none sm:max-w-md">
-                <DialogHeader>
-                  <DialogTitle className="font-display text-xl">
-                    Size guide
-                  </DialogTitle>
-                  <DialogDescription>
-                    Measured in inches at the chest. Between sizes? We
-                    recommend sizing up for tailored pieces.
-                  </DialogDescription>
-                </DialogHeader>
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-ink/10 text-left text-xs tracking-wide text-clay uppercase">
-                      <th scope="col" className="py-2 pr-3 font-semibold">Size</th>
-                      <th scope="col" className="py-2 pr-3 font-semibold">US</th>
-                      <th scope="col" className="py-2 pr-3 font-semibold">UK</th>
-                      <th scope="col" className="py-2 font-semibold">EU / Chest</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {SIZE_GUIDE_ROWS.map((row) => (
-                      <tr key={row[0]} className="border-b border-ink/5">
-                        <th scope="row" className="py-2 pr-3 text-left font-semibold">
-                          {row[0]}
-                        </th>
-                        <td className="py-2 pr-3">{row[1]}</td>
-                        <td className="py-2 pr-3">{row[2]}</td>
-                        <td className="py-2">{row[3]}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </DialogContent>
-            </Dialog>
+            <SizeGuide selectedSize={selectedSize} previews={previews} />
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             {sizes.map((size) => {
@@ -270,7 +211,7 @@ export function BuyPanel({
                     setSelectedSize(size);
                     setSizeError(null);
                   }}
-                  className={`inline-flex h-11 min-w-12 items-center justify-center border px-3 text-sm font-semibold transition-colors ${
+                  className={`inline-flex h-12 min-w-12 items-center justify-center border px-3 text-sm font-semibold transition-colors ${
                     selected
                       ? "border-ink bg-ink text-ivory"
                       : "border-ink/20 bg-cream text-ink hover:border-ink"
@@ -319,13 +260,13 @@ export function BuyPanel({
         id="buy-panel-actions"
         className="mt-6 flex flex-wrap items-stretch gap-3"
       >
-        <div className="flex items-center border border-ink/20 bg-cream">
+        <div className="flex h-12 items-center border border-ink/20 bg-cream">
           <button
             type="button"
             aria-label="Decrease quantity"
             onClick={() => setQty((value) => Math.max(1, value - 1))}
             disabled={qty <= 1}
-            className="flex h-full w-11 items-center justify-center text-ink transition hover:bg-linen disabled:opacity-40"
+            className="flex h-full w-12 items-center justify-center text-ink transition hover:bg-linen disabled:opacity-40"
           >
             <Minus className="size-4" aria-hidden="true" />
           </button>
@@ -341,7 +282,7 @@ export function BuyPanel({
             aria-label="Increase quantity"
             onClick={() => setQty((value) => Math.min(9, value + 1))}
             disabled={qty >= 9}
-            className="flex h-full w-11 items-center justify-center text-ink transition hover:bg-linen disabled:opacity-40"
+            className="flex h-full w-12 items-center justify-center text-ink transition hover:bg-linen disabled:opacity-40"
           >
             <Plus className="size-4" aria-hidden="true" />
           </button>
