@@ -5,6 +5,8 @@ VELORA sells women’s and men’s clothing, accessories, and footwear through a
 storefront built to feel like a printed lookbook: ivory paper, deep ink,
 a single bronze accent, Fraunces display type, and hairline rules.
 
+**Live demo:** [velora-azure-chi.vercel.app](https://velora-azure-chi.vercel.app) (storefront in mock-data mode)
+
 > **Phase 1:** the complete storefront frontend, running against a typed
 > mock data layer.
 >
@@ -107,3 +109,11 @@ Product and editorial photography is served from the Unsplash CDN
 (`images.unsplash.com`, whitelisted in `next.config.js`). Every URL shipped
 in the mock data was verified to return HTTP 200; a designed swatch
 fallback covers any image that fails to load at runtime.
+
+## License
+
+[MIT](LICENSE)
+
+## Author
+
+Built by [Waseem Anjum](https://fabwaseem.com).
